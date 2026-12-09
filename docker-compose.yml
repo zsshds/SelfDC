@@ -9,11 +9,22 @@ services:
       APP_SECRET: 'REPLACE_WITH_LONG_SECRET'
       DATABASE_URL: 'postgresql://docmost:STRONG_DB_PASSWORD@db:5432/docmost'
       REDIS_URL: 'redis://redis:6379'
+      # Draw.io editor backend. Must be the address browsers use (not the
+      # container name). Only leave this at https://embed.diagrams.net when
+      # APP_URL is on port 80/443: diagrams.net answers 403 to any iframe whose
+      # Referer carries another port, which breaks the diagram editor.
+      DRAWIO_URL: '${DRAWIO_URL:-http://localhost:8081}'
     ports:
       - "3000:3000"
     restart: unless-stopped
     volumes:
       - docmost:/app/data/storage
+
+  drawio:
+    image: jgraph/drawio:latest
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
 
   db:
     image: postgres:18
