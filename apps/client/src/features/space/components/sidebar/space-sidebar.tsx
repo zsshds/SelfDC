@@ -28,7 +28,9 @@ import {
 } from "@/features/space/queries/space-watcher-query.ts";
 import classes from "./space-sidebar.module.css";
 import React from "react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
+import { workspaceAtom } from "@/features/user/atoms/current-user-atom.ts";
+import { SharedTemplatePicker } from "@/features/page/shared-templates/shared-template-picker.tsx";
 import { useTreeMutation } from "@/features/page/tree/hooks/use-tree-mutation.ts";
 import { Link, useLocation, useParams } from "react-router-dom";
 import clsx from "clsx";
@@ -75,6 +77,8 @@ export function SpaceSidebar() {
   const spaceRules = space?.membership?.permissions;
   const spaceAbility = useSpaceAbility(spaceRules);
   const { handleCreate } = useTreeMutation(space?.id ?? "");
+  const workspace = useAtomValue(workspaceAtom);
+  const [sharedOpened, { open: openSharedPicker, close: closeSharedPicker }] = useDisclosure(false);
 
   if (!space) {
     return <></>;
@@ -183,6 +187,15 @@ export function SpaceSidebar() {
                 </div>
               </UnstyledButton>
             )}
+            {spaceAbility.can(SpaceCaslAction.Create, SpaceCaslSubject.Page) &&
+              space.id !== workspace?.settings?.selfdcTemplateSpaceId && (
+                <UnstyledButton className={classes.menu} onClick={openSharedPicker}>
+                  <div className={classes.menuItemInner}>
+                    <IconTemplate size={18} className={classes.menuItemIcon} stroke={2} />
+                    <span>{t("New page from shared template")}</span>
+                  </div>
+                </UnstyledButton>
+              )}
           </div>
         </div>
 
@@ -232,6 +245,14 @@ export function SpaceSidebar() {
         </div>
       </div>
 
+      <SharedTemplatePicker
+        opened={sharedOpened}
+        onClose={closeSharedPicker}
+        onChoose={async (templateId) => {
+          await handleCreate(null, templateId);
+          if (mobileSidebarOpened) toggleMobileSidebar();
+        }}
+      />
       <SpaceSettingsModal
         opened={opened}
         onClose={closeSettings}

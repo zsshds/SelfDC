@@ -21,6 +21,7 @@ import { SessionService } from '../session/session.service';
 import { SetupGuard } from './guards/setup.guard';
 import { EnvironmentService } from '../../integrations/environment/environment.service';
 import { CreateAdminUserDto } from './dto/create-admin-user.dto';
+import { SelfRegisterDto } from './dto/self-register.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { AuthUser } from '../../common/decorators/auth-user.decorator';
 import { User, Workspace } from '@docmost/db/types/entity.types';
@@ -102,6 +103,14 @@ export class AuthController {
 
     const authToken = await this.authService.login(loginInput, workspace.id);
     this.setAuthCookie(res, authToken);
+  }
+
+  @Post('self-register')
+  async selfRegister(
+    @AuthWorkspace() workspace: Workspace,
+    @Body() input: SelfRegisterDto,
+  ): Promise<void> {
+    await this.authService.selfRegister(input, workspace);
   }
 
   @UseGuards(SetupGuard)

@@ -33,6 +33,19 @@ export function throwIfEmailNotVerified(opts: {
   });
 }
 
+export function isSelfRegistrationEnabled(
+  workspace: Pick<Workspace, 'enforceSso' | 'settings'>,
+): boolean {
+  const { settings } = workspace;
+  return (
+    !workspace.enforceSso &&
+    !!settings &&
+    typeof settings === 'object' &&
+    'selfRegistrationEnabled' in settings &&
+    settings.selfRegistrationEnabled === true
+  );
+}
+
 export function validateSsoEnforcement(workspace: Workspace) {
   if (workspace.enforceSso) {
     throw new BadRequestException('This workspace has enforced SSO login.');

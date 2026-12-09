@@ -62,6 +62,7 @@ import { IntegrationConnectionRepo } from '../../integration/repos/integration-c
 import { WsService } from '../../../ws/ws.service';
 import { CollabAccessService } from '../../../collaboration/services/collab-access.service';
 import { WorkspaceSeatService } from './workspace-seat.service';
+import { isSelfRegistrationEnabled } from '../../auth/auth.util';
 
 @Injectable()
 export class WorkspaceService {
@@ -144,6 +145,8 @@ export class WorkspaceService {
     return {
       ...rest,
       defaultLocale: getWorkspaceDefaultLocale(workspace) ?? DEFAULT_LOCALE,
+      selfRegistrationEnabled:
+        this.environmentService.isSelfHosted() && isSelfRegistrationEnabled(workspace),
     };
   }
 
@@ -752,6 +755,17 @@ export class WorkspaceService {
         );
       }
 
+      if (typeof updateWorkspaceDto.selfRegistrationEnabled === 'boolean') {
+        const enabled = updateWorkspaceDto.selfRegistrationEnabled;
+        const previous = settingsBefore?.selfRegistrationEnabled === true;
+        if (previous !== enabled) {
+          before.selfRegistrationEnabled = previous;
+          after.selfRegistrationEnabled = enabled;
+        }
+        await this.workspaceRepo.updateSelfRegistration(workspaceId, enabled, trx);
+      }
+
+      delete updateWorkspaceDto.selfRegistrationEnabled;
       delete updateWorkspaceDto.restrictApiToAdmins;
       delete updateWorkspaceDto.aiSearch;
       delete updateWorkspaceDto.generativeAi;

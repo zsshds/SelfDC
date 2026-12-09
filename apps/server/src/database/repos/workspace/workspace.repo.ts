@@ -360,6 +360,22 @@ export class WorkspaceRepo {
       .executeTakeFirst();
   }
 
+  async updateSelfRegistration(
+    workspaceId: string,
+    enabled: boolean,
+    trx: KyselyTransaction,
+  ) {
+    return trx
+      .updateTable('workspaces')
+      .set({
+        settings: sql`COALESCE(settings, '{}'::jsonb)
+                || jsonb_build_object('selfRegistrationEnabled', ${enabled}::boolean)`,
+        updatedAt: new Date(),
+      })
+      .where('id', '=', workspaceId)
+      .execute();
+  }
+
   async updateDefaultLocale(
     workspaceId: string,
     locale: string,
