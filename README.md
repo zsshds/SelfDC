@@ -1,18 +1,22 @@
 <div align="center">
-    <h1><b>Docmost</b></h1>
-    <p>
-        Open-source collaborative wiki and documentation software.
-        <br />
-        <a href="https://docmost.com"><strong>Website</strong></a> | 
-        <a href="https://docmost.com/docs"><strong>Documentation</strong></a> |
-        <a href="https://twitter.com/DocmostHQ"><strong>Twitter / X</strong></a>
-    </p>
+    <h1><b>SelfDC</b></h1>
+    <p>An independent community fork of Docmost for self-hosted teams.</p>
 </div>
-<br />
+
+## About this fork
+
+SelfDC starts from [Docmost v0.98.1](https://github.com/docmost/docmost/releases/tag/v0.98.1), commit [`b100870`](https://github.com/docmost/docmost/commit/b1008701d2902a4189f411e274a337f600aee8fe). Docmost and its contributors built the original collaborative wiki, editor, and workspace system. SelfDC is not an official Docmost edition and is not affiliated with Docmost, Inc.
+
+The additions in SelfDC are independently implemented on the AGPL-3.0 community core:
+
+- **Self-registration:** workspace admins can opt in to name, email, and password signup. No SMTP or email verification is required. New accounts are ordinary members; leave signup off if everyone who can reach the instance should not be able to join.
+- **Shared page templates:** use **Shared templates** in the main sidebar. Admins can publish snapshots of existing pages; members can create independent copies in spaces where they can create pages. This catalog is separate from Docmost's paid Templates feature and does not unlock it.
 
 ## Getting started
 
-To get started with Docmost, please refer to our [documentation](https://docmost.com/docs) or try our [cloud version](https://docmost.com/pricing) .
+Use the [upstream development guide](https://docmost.com/docs/self-hosting/development) to build the source from this fork. The upstream Docmost image does not include SelfDC changes. For this revision, use the package manager pinned in `package.json`, and provide PostgreSQL, Redis, and a local `.env` based on `.env.example`. Do not commit the `.env` file.
+
+The original project is at [docmost/docmost](https://github.com/docmost/docmost). See the [upstream documentation](https://docmost.com/docs) for unchanged features.
 
 ## Features
 
@@ -36,17 +40,11 @@ To get started with Docmost, please refer to our [documentation](https://docmost
 </p>
 
 ### License
-Docmost core is licensed under the open-source AGPL 3.0 license.  
-Enterprise features are available under an enterprise license (Enterprise Edition).  
-
-All files in the following directories are licensed under the Docmost Enterprise license defined in `packages/ee/License`.
-  - apps/server/src/ee
-  - apps/client/src/ee
-  - packages/ee
+Docmost core and the SelfDC community additions are available under the [GNU AGPL v3](LICENSE). Upstream copyright and license notices remain in place. The upstream enterprise modules are not covered by the AGPL and retain their separate Docmost Enterprise licenses, including `apps/server/src/ee`, `apps/client/src/ee`, `packages/ee`, and `packages/base-formula`. SelfDC does not change those terms or treat enterprise code as open source.
 
 ### Contributing
 
-See the [development documentation](https://docmost.com/docs/self-hosting/development)
+Community contributions are welcome. Keep community features independent of licensed enterprise modules. When reporting an issue, include the SelfDC revision, the upstream version it is based on, and steps to reproduce. See the [upstream development guide](https://docmost.com/docs/self-hosting/development) for the toolchain and project layout.
 
 ## Thanks
 Special thanks to;

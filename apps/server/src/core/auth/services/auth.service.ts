@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -20,7 +22,14 @@ import {
   isUserDisabled,
   nanoIdGen,
 } from '../../../common/helpers';
-import { throwIfEmailNotVerified } from '../auth.util';
+import {
+  isSelfRegistrationEnabled,
+  throwIfEmailNotVerified,
+  validateAllowedEmail,
+} from '../auth.util';
+import { SelfRegisterDto } from '../dto/self-register.dto';
+import { UserRole } from '../../../common/helpers/types/permission';
+import { sql } from 'kysely';
 import { ChangePasswordDto } from '../dto/change-password.dto';
 import { MailService } from '../../../integrations/mail/mail.service';
 import ChangePasswordEmail from '@docmost/transactional/emails/change-password-email';
@@ -109,6 +118,40 @@ export class AuthService {
   async register(createUserDto: CreateUserDto, workspaceId: string) {
     const user = await this.signupService.signup(createUserDto, workspaceId);
     return this.sessionService.createSessionAndToken(user);
+  }
+
+  async selfRegister(input: SelfRegisterDto, workspace: Workspace): Promise<void> {
+    if (!this.environmentService.isSelfHosted() || !isSelfRegistrationEnabled(workspace)) {
+      throw new ForbiddenException('Self-registration is disabled');
+    }
+
+    const { name, email, password } = input;
+    validateAllowedEmail(email, workspace);
+    const reserved = await this.db
+      .selectFrom('workspaceInvitations')
+      .select('id')
+      .where('workspaceId', '=', workspace.id)
+      .where(sql<boolean>`lower(email) = ${email}`)
+      .where('expiresAt', '>', new Date())
+      .executeTakeFirst();
+    if (reserved) {
+      throw new ConflictException('Use the invitation for this email address');
+    }
+
+    try {
+      const member = { name, email, password, role: UserRole.MEMBER };
+      await this.signupService.signup(member, workspace.id);
+    } catch (error) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error && error.code === '23505' &&
+        'constraint_name' in error && error.constraint_name === 'users_email_workspace_id_unique'
+      ) {
+        throw new ConflictException('An account with this email already exists in this workspace');
+      }
+      throw error;
+    }
   }
 
   async setup(createAdminUserDto: CreateAdminUserDto) {

@@ -12,6 +12,7 @@ import PersonalSpacesSetting from "@/ee/personal-space/components/personal-space
 import AllowPublicSpaces from "@/features/workspace/components/settings/components/allow-public-spaces.tsx";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import useUserRole from "@/hooks/use-user-role.tsx";
+import SelfRegistrationSetting from "@/features/workspace/components/settings/components/self-registration-setting.tsx";
 
 export default function WorkspaceSettings() {
   const { t } = useTranslation();
@@ -43,6 +44,13 @@ export default function WorkspaceSettings() {
             <>
               <Divider my="md" />
               <ManageHostname />
+            </>
+          )}
+
+          {!isCloud() && (
+            <>
+              <Divider my="md" />
+              <SelfRegistrationSetting />
             </>
           )}
 

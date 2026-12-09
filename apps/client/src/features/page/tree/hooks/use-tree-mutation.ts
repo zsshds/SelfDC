@@ -20,14 +20,16 @@ import {
   useMovePageMutation,
   useUpdatePageMutation,
   updateCacheOnMovePage,
+  invalidateOnCreatePage,
 } from "@/features/page/queries/page-query.ts";
+import { createPageFromSharedTemplate } from "@/features/page/shared-templates/shared-template-service.ts";
 import { buildPageUrl } from "@/features/page/page.utils.ts";
 import { getSpaceUrl } from "@/lib/config.ts";
 import { useQueryEmit } from "@/features/websocket/use-query-emit.ts";
 
 export type UseTreeMutation = {
   handleMove: (sourceId: string, op: DropOp) => Promise<void>;
-  handleCreate: (parentId: string | null) => Promise<void>;
+  handleCreate: (parentId: string | null, templateId?: string) => Promise<void>;
   handleRename: (id: string, name: string) => Promise<void>;
   handleDelete: (id: string) => Promise<void>;
 };
@@ -135,21 +137,27 @@ export function useTreeMutation(spaceId: string): UseTreeMutation {
   );
 
   const handleCreate = useCallback(
-    async (parentId: string | null) => {
+    async (parentId: string | null, templateId?: string) => {
       const payload: { spaceId: string; parentPageId?: string } = { spaceId };
       if (parentId) payload.parentPageId = parentId;
 
       let createdPage: IPage;
-      try {
-        createdPage = await createPageMutation.mutateAsync(payload);
-      } catch {
-        throw new Error("Failed to create page");
+      if (templateId) {
+        createdPage = await createPageFromSharedTemplate({ ...payload, templateId });
+        invalidateOnCreatePage(createdPage);
+      } else {
+        try {
+          createdPage = await createPageMutation.mutateAsync(payload);
+        } catch {
+          throw new Error("Failed to create page");
+        }
       }
 
       const newNode: SpaceTreeNode = {
         id: createdPage.id,
         slugId: createdPage.slugId,
-        name: "",
+        name: createdPage.title ?? "",
+        icon: createdPage.icon,
         position: createdPage.position,
         spaceId: createdPage.spaceId,
         parentPageId: createdPage.parentPageId,

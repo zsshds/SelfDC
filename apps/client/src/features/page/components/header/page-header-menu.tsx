@@ -66,6 +66,12 @@ import {
 } from "@/features/page/queries/watcher-query";
 import { useExportDisabled } from "@/ee/security/hooks/use-export-disabled.ts";
 import { usePrintBlockReason } from "@/ee/security/hooks/use-disable-print.ts";
+import { modals } from "@mantine/modals";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { publishSharedTemplate, sharedTemplatesKey } from "@/features/page/shared-templates/shared-template-service.ts";
+import useUserRole from "@/hooks/use-user-role.tsx";
+import { workspaceAtom } from "@/features/user/atoms/current-user-atom.ts";
+import { IconTemplate } from "@tabler/icons-react";
 
 interface PageHeaderMenuProps {
   readOnly?: boolean;
@@ -151,11 +157,42 @@ export default function PageHeaderMenu({ readOnly }: PageHeaderMenuProps) {
   );
 }
 
+function PublishSharedTemplateItem({ pageId }: { pageId: string }) {
+  const { t } = useTranslation();
+  const cache = useQueryClient();
+  const publish = useMutation({
+    mutationFn: publishSharedTemplate,
+    onSuccess: () => {
+      void cache.invalidateQueries({ queryKey: sharedTemplatesKey });
+      notifications.show({ message: t("Shared template saved") });
+    },
+    onError: (error) => {
+      const message = (error as { response?: { data?: { message?: string } } })
+        .response?.data?.message;
+      notifications.show({ color: "red", message: message ?? t("Could not save shared template") });
+    },
+  });
+
+  return (
+    <Menu.Item leftSection={<IconTemplate size={16} />} disabled={publish.isPending}
+      onClick={() => modals.openConfirmModal({
+        title: t("Save as shared template"),
+        children: <Text size="sm">{t("A copy of this page and its attachments will be visible to workspace members. The original page is unchanged.")}</Text>,
+        labels: { confirm: t("Save"), cancel: t("Cancel") },
+        onConfirm: () => publish.mutate(pageId),
+      })}>
+      {t("Save as shared template")}
+    </Menu.Item>
+  );
+}
+
 interface PageActionMenuProps {
   readOnly?: boolean;
 }
 function PageActionMenu({ readOnly }: PageActionMenuProps) {
   const { t } = useTranslation();
+  const { isAdmin } = useUserRole();
+  const workspace = useAtomValue(workspaceAtom);
   const [, setHistoryModalOpen] = useAtom(historyAtoms);
   const clipboard = useClipboard({ timeout: 500 });
   const { pageSlug, spaceSlug } = useParams();
@@ -277,6 +314,11 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
           >
             {t("Copy link")}
           </Menu.Item>
+
+          {isAdmin && page && !page.isBase && (
+            page.spaceId !== workspace?.settings?.selfdcTemplateSpaceId &&
+            <PublishSharedTemplateItem pageId={page.id} />
+          )}
 
           {!page?.isBase && (
             <Tooltip

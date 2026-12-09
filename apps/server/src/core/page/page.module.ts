@@ -12,11 +12,17 @@ import { LabelModule } from '../label/label.module';
 import { ShareModule } from '../share/share.module';
 import { UnsplashModule } from '../../integrations/unsplash/unsplash.module';
 import { PageVerificationInvalidationModule } from './verification/page-verification-invalidation.module';
+import { SpaceModule } from '../space/space.module';
+import { SharedTemplatesController } from './shared-templates/shared-templates.controller';
+import { SharedTemplatesService } from './shared-templates/shared-templates.service';
+import { SharedPageCopyService } from './shared-templates/shared-page-copy.service';
 
 @Module({
-  controllers: [PageController],
+  controllers: [PageController, SharedTemplatesController],
   providers: [
     PageService,
+    SharedTemplatesService,
+    SharedPageCopyService,
     PageHistoryService,
     TrashCleanupService,
     BacklinkService,
@@ -31,6 +37,7 @@ import { PageVerificationInvalidationModule } from './verification/page-verifica
     ShareModule,
     UnsplashModule,
     PageVerificationInvalidationModule,
+    SpaceModule,
   ],
 })
 export class PageModule {}

@@ -37,10 +37,13 @@ export interface IWorkspace {
   allowPersonalSpaces?: boolean;
   defaultPageEditMode?: string;
   defaultLocale?: string;
+  selfRegistrationEnabled?: boolean;
   isScimEnabled?: boolean;
 }
 
 export interface IWorkspaceSettings {
+  selfRegistrationEnabled?: boolean;
+  selfdcTemplateSpaceId?: string;
   ai?: IWorkspaceAiSettings;
   sharing?: IWorkspaceSharingSettings;
   export?: IWorkspaceExportSettings;
@@ -126,6 +129,7 @@ export interface IPublicWorkspace {
   enforceSso: boolean;
   authProviders: IAuthProvider[];
   defaultLocale: string;
+  selfRegistrationEnabled: boolean;
 }
 
 export interface IVersion {
