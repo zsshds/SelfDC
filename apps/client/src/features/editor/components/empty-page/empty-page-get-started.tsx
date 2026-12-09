@@ -23,6 +23,7 @@ import {
   yjsSyncedAtom,
 } from "@/features/editor/atoms/editor-atoms";
 import { useHasFeature } from "@/ee/hooks/use-feature";
+import { useTemplatesEnabled } from "@/features/template/hooks/use-templates-enabled";
 import { useUpgradeLabel } from "@/ee/hooks/use-upgrade-label";
 import { UpgradeBadge } from "@/ee/components/upgrade-badge";
 import { Feature } from "@/ee/features";
@@ -53,7 +54,7 @@ export function EmptyPageGetStarted({
   const isSynced = useAtomValue(yjsSyncedAtom);
   const hasBases = useHasFeature(Feature.BASES);
   const hasTimeline = useHasFeature(Feature.BASE_TIMELINE);
-  const hasTemplates = useHasFeature(Feature.TEMPLATES);
+  const hasTemplates = useTemplatesEnabled();
   const upgradeLabel = useUpgradeLabel();
   const convertMutation = useConvertPageToBaseMutation();
   const [
