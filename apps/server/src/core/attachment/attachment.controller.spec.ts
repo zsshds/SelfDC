@@ -12,6 +12,7 @@ import { AttachmentController } from './attachment.controller';
 import { DiscardDiagramDraftDto } from './dto/attachment.dto';
 import { MAX_AVATAR_SIZE } from './attachment.constants';
 import { AttachmentService } from './services/attachment.service';
+import { TemplateAccessService } from '../template/services/template-access.service';
 import { StorageService } from '../../integrations/storage/storage.service';
 import { LocalDriver } from '../../integrations/storage/drivers/local.driver';
 import { S3Driver } from '../../integrations/storage/drivers/s3.driver';
@@ -27,12 +28,6 @@ import {
   postAndDisconnect,
   postInChunks,
 } from '../../../test/multipart.helper';
-
-jest.mock(
-  '../../ee/template/services/template-access.service',
-  () => ({ TemplateAccessService: class TemplateAccessService {} }),
-  { virtual: true },
-);
 
 const USER = { id: 'user-id' };
 const WORKSPACE = { id: 'workspace-id', hostname: 'docs' };
@@ -653,11 +648,9 @@ describe.each([
         USER,
         WORKSPACE,
       );
-      expect(moduleRef.get).toHaveBeenCalledWith(
-        jest.requireMock('../../ee/template/services/template-access.service')
-          .TemplateAccessService,
-        { strict: false },
-      );
+      expect(moduleRef.get).toHaveBeenCalledWith(TemplateAccessService, {
+        strict: false,
+      });
       const row = attachmentRepo.insertAttachment.mock.calls[0][0];
       expect(row).toEqual(
         expect.objectContaining({ templateId: TEMPLATE_ID, spaceId: 'space-1' }),

@@ -13,6 +13,10 @@ import { SUPPORTED_LOCALES } from '../workspace.constants';
 
 export class UpdateWorkspaceDto extends PartialType(CreateWorkspaceDto) {
   @IsOptional()
+  @IsBoolean()
+  selfRegistrationEnabled?: boolean;
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   emailDomains: string[];

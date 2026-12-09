@@ -11,10 +11,12 @@ import { useTranslation } from "react-i18next";
 import { useRedirectToCloudSelect } from "@/ee/hooks/use-redirect-to-cloud-select.tsx";
 import { useTrackOrigin } from "@/hooks/use-track-origin";
 import AnnouncementBanners from "@/ee/announcement/components/announcement-banners.tsx";
+import { SHARED_TEMPLATES_PATH } from "@/features/page/shared-templates/shared-template-service.ts";
 
 
 const SetupWorkspace = lazyWithPrefetch(() => import("@/pages/auth/setup-workspace.tsx"));
 const LoginPage = lazyWithPrefetch(() => import("@/pages/auth/login"));
+const SelfRegisterPage = lazyWithPrefetch(() => import("@/pages/auth/self-register"));
 const Home = lazyWithPrefetch(() => import("@/pages/dashboard/home"));
 const AccountSettings = lazyWithPrefetch(
   () => import("@/pages/settings/account/account-settings"),
@@ -85,6 +87,9 @@ const VerifiedPages = lazyWithPrefetch(
 const Announcements = lazyWithPrefetch(
   () => import("@/ee/announcement/pages/announcements"),
 );
+const SharedTemplatesPage = lazyWithPrefetch(
+  () => import("@/features/page/shared-templates/shared-templates-page.tsx"),
+);
 const TemplateList = lazyWithPrefetch(() => import("@/ee/template/pages/template-list"));
 const TemplateEditor = lazyWithPrefetch(
   () => import("@/ee/template/pages/template-editor"),
@@ -124,6 +129,7 @@ export default function App() {
 
         <Route element={<WorkspaceLocaleLayout />}>
           <Route path={"/login"} element={<LoginPage />} />
+          <Route path={"/register"} element={<SelfRegisterPage />} />
           <Route path={"/sso/error"} element={<SsoError />} />
           <Route path={"/invites/:invitationId"} element={<InviteSignup />} />
           <Route path={"/forgot-password"} element={<ForgotPassword />} />
@@ -199,6 +205,7 @@ export default function App() {
           <Route path={"/favorites"} element={<FavoritesPage />} />
           <Route path={"/people/:userId"} element={<UserProfilePage />} />
           <Route path={"/labels/:labelName"} element={<LabelPage />} />
+          <Route path={SHARED_TEMPLATES_PATH} element={<SharedTemplatesPage />} />
           <Route path={"/templates"} element={<TemplateList />} />
           <Route
             path={"/templates/:templateId"}

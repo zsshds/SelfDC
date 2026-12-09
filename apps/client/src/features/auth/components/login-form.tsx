@@ -124,6 +124,11 @@ export function LoginForm() {
                   {t("Sign In")}
                 </Button>
               </form>
+              {data?.selfRegistrationEnabled && (
+                <Anchor component={Link} to="/register" display="block" mt="md" ta="center">
+                  {t("Create account")}
+                </Anchor>
+              )}
             </>
           )}
         </Box>

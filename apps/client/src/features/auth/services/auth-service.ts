@@ -34,6 +34,10 @@ export async function setupWorkspace(
   return req.data;
 }
 
+export async function selfRegister(data: { name: string; email: string; password: string }): Promise<void> {
+  await api.post("/auth/self-register", data);
+}
+
 export async function forgotPassword(data: IForgotPassword): Promise<void> {
   await api.post<void>("/auth/forgot-password", data);
 }
