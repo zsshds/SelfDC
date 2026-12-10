@@ -162,6 +162,8 @@ export default function CalendarView(props: NodeViewProps) {
                   variant="subtle"
                   color="gray"
                   aria-label={t("Block actions")}
+                  size="sm"
+                  className={classes.moreButton}
                 >
                   <IconDots size={15} />
                 </ActionIcon>

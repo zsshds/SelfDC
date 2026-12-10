@@ -74,6 +74,7 @@ import {
   Column,
   Status,
   StatusBlock,
+  StatusBoard,
   Kanban,
   Timeline,
   Calendar,
@@ -109,6 +110,7 @@ import ImageView from "@/features/editor/components/image/image-view.tsx";
 import CalloutView from "@/features/editor/components/callout/callout-view.tsx";
 import StatusView from "@/features/editor/components/status/status-view.tsx";
 import StatusBlockView from "@/features/editor/components/status-block/status-block-view.tsx";
+import StatusBoardView from "@/features/editor/components/status-board/status-board-view.tsx";
 import KanbanView from "@/features/editor/components/kanban/kanban-view.tsx";
 import TimelineView from "@/features/editor/components/timeline/timeline-view.tsx";
 import CalendarView from "@/features/editor/components/calendar/calendar-view.tsx";
@@ -476,6 +478,9 @@ export const mainExtensions = [
   }),
   StatusBlock.configure({
     view: StatusBlockView,
+  }),
+  StatusBoard.configure({
+    view: StatusBoardView,
   }),
   Kanban.configure({
     view: KanbanView,

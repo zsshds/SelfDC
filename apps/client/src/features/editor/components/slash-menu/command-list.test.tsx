@@ -85,8 +85,12 @@ describe("slash menu timeline item", () => {
       </Provider>,
     );
     const options = screen.getAllByRole("option");
-    expect(options).toHaveLength(1);
-    expect(options[0].textContent).toContain("Kanban board");
+    expect(options.some((option) => option.textContent.includes("Kanban board"))).toBe(true);
+    expect(
+      options.some((option) =>
+        option.textContent.includes("Insert a kanban board on this page"),
+      ),
+    ).toBe(false);
   });
 
   it("is disabled with the upgrade badge without the timeline feature", () => {

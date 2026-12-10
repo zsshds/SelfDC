@@ -40,6 +40,7 @@ export * from "./lib/microsoft";
 export * from "./lib/columns";
 export * from "./lib/status";
 export * from "./lib/status-block";
+export * from "./lib/status-board";
 export * from "./lib/kanban";
 export * from "./lib/timeline";
 export * from "./lib/calendar";

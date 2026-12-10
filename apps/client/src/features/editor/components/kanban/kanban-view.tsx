@@ -139,6 +139,43 @@ export default function KanbanView(props: NodeViewProps) {
 
   return (
     <NodeViewWrapper className={classes.root} data-type="kanban">
+      {isEditable && (
+        <div className={classes.header} contentEditable={false}>
+          <Button
+            variant="subtle"
+            color="gray"
+            size="compact-xs"
+            leftSection={<IconPlus size={13} />}
+            disabled={columns.length >= MAX_KANBAN_COLUMNS}
+            onClick={addColumn}
+          >
+            {t("Add list")}
+          </Button>
+          <Menu position="bottom-end" withArrow shadow="md" withinPortal>
+            <Menu.Target>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size="sm"
+                className={classes.moreButton}
+                aria-label={t("Block actions")}
+              >
+                <IconDots size={16} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                color="red"
+                leftSection={<IconTrash size={14} />}
+                onClick={() => deleteNode()}
+              >
+                {t("Delete block")}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </div>
+      )}
+
       <div className={classes.board} contentEditable={false}>
         {columns.map((column, columnIndex) => {
           const isDropColumn = dropTarget?.columnId === column.id;
@@ -185,6 +222,8 @@ export default function KanbanView(props: NodeViewProps) {
                         variant="subtle"
                         color="gray"
                         aria-label={t("List actions")}
+                        size="sm"
+                        className={classes.columnActions}
                       >
                         <IconDots size={15} />
                       </ActionIcon>
@@ -310,41 +349,7 @@ export default function KanbanView(props: NodeViewProps) {
           );
         })}
 
-        {isEditable && (
-          <Button
-            variant="subtle"
-            color="gray"
-            size="compact-sm"
-            leftSection={<IconPlus size={14} />}
-            className={classes.addColumn}
-            disabled={columns.length >= MAX_KANBAN_COLUMNS}
-            onClick={addColumn}
-          >
-            {t("Add list")}
-          </Button>
-        )}
       </div>
-
-      {isEditable && (
-        <div style={{ display: "flex", justifyContent: "flex-end" }} contentEditable={false}>
-          <Menu position="bottom-end" withArrow shadow="md" withinPortal>
-            <Menu.Target>
-              <ActionIcon variant="subtle" color="gray" aria-label={t("Block actions")}>
-                <IconDots size={15} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item
-                color="red"
-                leftSection={<IconTrash size={14} />}
-                onClick={() => deleteNode()}
-              >
-                {t("Delete block")}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </div>
-      )}
     </NodeViewWrapper>
   );
 }

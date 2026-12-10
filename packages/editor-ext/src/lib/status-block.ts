@@ -110,6 +110,39 @@ export function getSelectedStatusOption(attributes: {
   );
 }
 
+/**
+ * Normalizes the attributes of a new status block: the selected values fall
+ * back to the first option and an unknown category leaves the block
+ * unassigned.
+ */
+export function resolveStatusBlockAttrs(
+  attributes?: Partial<StatusBlockAttributes>,
+): StatusBlockAttributes {
+  const options = normalizeStatusBlockOptions(
+    attributes?.options ?? DEFAULT_STATUS_BLOCK_OPTIONS,
+  );
+  const selectedId =
+    options.find((option) => option.id === attributes?.selectedId)?.id ??
+    options[0].id;
+
+  const categoryOptions = normalizeCategoryOptions(
+    attributes?.categoryOptions ?? DEFAULT_CATEGORY_OPTIONS,
+  );
+  const categoryId =
+    categoryOptions.find((option) => option.id === attributes?.categoryId)?.id ??
+    '';
+
+  return {
+    title: attributes?.title ?? '',
+    options,
+    selectedId,
+    categoryOptions,
+    categoryId,
+    createdById: attributes?.createdById ?? '',
+    createdBy: attributes?.createdBy ?? '',
+  };
+}
+
 const parseJsonAttribute = <T>(
   element: HTMLElement,
   attribute: string,
@@ -216,43 +249,26 @@ export const StatusBlock = Node.create<StatusBlockOptions>({
   addNodeView() {
     if (!this.options.view) return undefined;
     this.editor.isInitialized = true;
-    return ReactNodeViewRenderer(this.options.view);
+    return ReactNodeViewRenderer(this.options.view, {
+      // a filter change only changes this node's decorations, which the view
+      // isn't re-rendered for by default
+      update: ({ updateProps }) => {
+        updateProps();
+        return true;
+      },
+    });
   },
 
   addCommands() {
     return {
       insertStatusBlock:
         (attributes) =>
-        ({ commands }) => {
-          const options = normalizeStatusBlockOptions(
-            attributes?.options ?? DEFAULT_STATUS_BLOCK_OPTIONS,
-          );
-          const selectedId =
-            options.find((option) => option.id === attributes?.selectedId)
-              ?.id ?? options[0].id;
-
-          const categoryOptions = normalizeCategoryOptions(
-            attributes?.categoryOptions ?? DEFAULT_CATEGORY_OPTIONS,
-          );
-          // a category is optional, so an unknown one leaves the block unassigned
-          const categoryId =
-            categoryOptions.find((option) => option.id === attributes?.categoryId)
-              ?.id ?? '';
-
-          return commands.insertContent({
+        ({ commands }) =>
+          commands.insertContent({
             type: this.name,
-            attrs: {
-              title: attributes?.title ?? '',
-              options,
-              selectedId,
-              categoryOptions,
-              categoryId,
-              createdById: attributes?.createdById ?? '',
-              createdBy: attributes?.createdBy ?? '',
-            },
+            attrs: resolveStatusBlockAttrs(attributes),
             content: [{ type: 'paragraph' }],
-          });
-        },
+          }),
     };
   },
 });

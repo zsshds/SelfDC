@@ -2698,5 +2698,16 @@
   "Add category": "添加归属",
   "Remove category": "删除归属",
   "New category": "新归属",
-  "Creator: {{name}}": "创建者：{{name}}"
+  "Creator: {{name}}": "创建者：{{name}}",
+  "Category": "归属",
+  "Status board": "状态块看板",
+  "Stack status blocks and filter them by owner or status.": "堆叠多个状态块，可按归属或状态筛选",
+  "Status board title": "看板标题",
+  "{{visible}} of {{total}} shown": "显示 {{visible}} / {{total}}",
+  "{{count}} blocks": "{{count}} 个块",
+  "Delete board": "删除看板",
+  "Clear filters": "清除筛选",
+  "Add status block": "添加状态块",
+  "No status blocks yet": "还没有状态块",
+  "No status blocks match these filters": "没有符合筛选条件的状态块"
 }

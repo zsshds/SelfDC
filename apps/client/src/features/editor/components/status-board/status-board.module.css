@@ -1,0 +1,163 @@
+.root {
+  position: relative;
+  margin: 12px 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--dm-block-border);
+  border-radius: var(--dm-block-radius);
+  background-color: var(--dm-block-surface-soft);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.titleBlock {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: var(--mantine-color-text);
+}
+
+.title :global(input)::placeholder {
+  color: var(--mantine-color-placeholder);
+  font-weight: 600;
+}
+
+.meta {
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--mantine-color-dimmed);
+}
+
+.controls {
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--dm-block-border);
+  border-radius: 999px;
+  background-color: var(--dm-block-surface);
+  color: var(--mantine-color-dimmed);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--dm-ease-out),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.filter[data-active] {
+  border-color: transparent;
+  background-color: var(--mantine-color-blue-light);
+  color: var(--mantine-color-blue-light-color);
+}
+
+.filter[disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .filter:hover:not([disabled]) {
+    border-color: var(--dm-block-border-strong);
+  }
+}
+
+.filter:active:not([disabled]) {
+  transform: scale(0.97);
+}
+
+.filterCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.filterChevron {
+  opacity: 0.5;
+}
+
+.filterDot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.moreButton {
+  opacity: 0.6;
+  transition: opacity 160ms ease;
+}
+
+.root:hover .moreButton,
+.moreButton:focus-visible {
+  opacity: 1;
+}
+
+.blocks > :global(*:first-child) {
+  margin-top: 0;
+}
+
+.blocks > :global(*:last-child) {
+  margin-bottom: 0;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 12px;
+  border: 1px dashed var(--dm-block-border-strong);
+  border-radius: var(--dm-block-radius-sm);
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filter,
+  .moreButton {
+    transition: none;
+  }
+
+  .filter:active:not([disabled]) {
+    transform: none;
+  }
+}
+
+.titleStatic {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: var(--mantine-color-text);
+}

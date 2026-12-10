@@ -497,14 +497,17 @@ function CollabPageEditor({
     syncEditable(editor, canType);
     if (showStatic) return;
 
-    Object.assign(editor.storage, { pageId });
+    // Page-level write permission, independent of the read/edit mode the user
+    // is in: blocks that host their own state (status blocks) let the reader
+    // change a value while the page is in read mode.
+    Object.assign(editor.storage, { pageId, pageWritable: editable });
     editorRef.current = editor;
     const binding = { pageId, editor, editable: canType };
     setPageEditor(binding);
     return () => {
       setPageEditor((current) => (current === binding ? null : current));
     };
-  }, [editor, pageId, setPageEditor, showStatic, canType]);
+  }, [editor, editable, pageId, setPageEditor, showStatic, canType]);
 
   const editorIsEditable = useEditorState({
     editor,

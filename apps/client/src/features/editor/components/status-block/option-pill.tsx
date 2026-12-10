@@ -1,12 +1,6 @@
 import { useState, type CSSProperties } from "react";
-import {
-  ActionIcon,
-  Button,
-  Divider,
-  Popover,
-  Stack,
-} from "@mantine/core";
-import { IconCheck, IconPlus, IconTrash } from "@tabler/icons-react";
+import { ActionIcon, Button, Divider, Popover, Stack } from "@mantine/core";
+import { IconCheck, IconChevronDown, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import {
   MAX_STATUS_BLOCK_OPTIONS,
@@ -24,12 +18,15 @@ type FieldKind = "status" | "category";
 /**
  * One option field of the status block: a pill showing the current value that
  * opens both the picker and the editor for the field's own option list.
+ *
+ * `canEdit` is the page-level write permission, not the editor's read mode: a
+ * reader looking at a page in view mode can still move a block along.
  */
 export function OptionPill({
   kind,
   options,
   selectedId,
-  isEditable,
+  canEdit,
   placeholder,
   onSelect,
   onOptionsChange,
@@ -37,7 +34,7 @@ export function OptionPill({
   kind: FieldKind;
   options: StatusBlockOption[];
   selectedId: string;
-  isEditable: boolean;
+  canEdit: boolean;
   placeholder?: string;
   onSelect: (id: string) => void;
   onOptionsChange: (options: StatusBlockOption[]) => void;
@@ -45,7 +42,8 @@ export function OptionPill({
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
 
-  const label = (key: string) => (kind === "status" ? t(`Status ${key}`) : t(`Category ${key}`));
+  const label = (key: string) =>
+    kind === "status" ? t(`Status ${key}`) : t(`Category ${key}`);
   const selected = options.find((option) => option.id === selectedId) ?? null;
 
   const updateOption = (
@@ -80,6 +78,7 @@ export function OptionPill({
       opened={opened}
       onChange={setOpened}
       position="bottom-end"
+      offset={6}
       withArrow
       shadow="md"
       withinPortal
@@ -91,7 +90,7 @@ export function OptionPill({
           className={classes.pill}
           data-field={kind}
           data-empty={!selected || undefined}
-          disabled={!isEditable}
+          data-readonly={!canEdit || undefined}
           aria-label={kind === "status" ? t("Set status") : t("Set category")}
           aria-expanded={opened}
           style={
@@ -102,9 +101,14 @@ export function OptionPill({
                 }
               : undefined) as CSSProperties | undefined
           }
-          onClick={() => isEditable && setOpened((open) => !open)}
+          onClick={() => canEdit && setOpened((open) => !open)}
         >
-          {selected?.label ?? placeholder ?? t("Unassigned")}
+          <span className={classes.pillLabel}>
+            {selected?.label ?? placeholder ?? t("Unassigned")}
+          </span>
+          {canEdit && (
+            <IconChevronDown size={12} className={classes.pillChevron} />
+          )}
         </button>
       </Popover.Target>
 
@@ -131,47 +135,55 @@ export function OptionPill({
           ))}
         </Stack>
 
-        <Divider my={6} label={label("options")} labelPosition="left" />
+        {canEdit && (
+          <>
+            <Divider my={8} label={label("options")} labelPosition="left" />
 
-        <Stack gap={6}>
-          {options.map((option) => (
-            <div key={option.id} className={classes.optionRow}>
-              <BlockColorMenu
-                color={option.color}
-                onChange={(color) => updateOption(option.id, { color })}
-                label={label("color")}
-              />
-              <BlockField
-                value={option.label}
-                ariaLabel={label("name")}
-                onChange={(optionLabel) =>
-                  updateOption(option.id, { label: optionLabel })
-                }
-                className={classes.optionInput}
-              />
-              <ActionIcon
+            <Stack gap={6}>
+              {options.map((option) => (
+                <div key={option.id} className={classes.optionRow}>
+                  <BlockColorMenu
+                    color={option.color}
+                    onChange={(color) => updateOption(option.id, { color })}
+                    label={label("color")}
+                    size={16}
+                  />
+                  <BlockField
+                    value={option.label}
+                    ariaLabel={label("name")}
+                    onChange={(optionLabel) =>
+                      updateOption(option.id, { label: optionLabel })
+                    }
+                    className={classes.optionInput}
+                  />
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    disabled={options.length <= 1}
+                    aria-label={
+                      kind === "status"
+                        ? t("Remove status")
+                        : t("Remove category")
+                    }
+                    onClick={() => removeOption(option.id)}
+                  >
+                    <IconTrash size={13} />
+                  </ActionIcon>
+                </div>
+              ))}
+              <Button
                 variant="subtle"
-                color="red"
-                disabled={options.length <= 1}
-                aria-label={
-                  kind === "status" ? t("Remove status") : t("Remove category")
-                }
-                onClick={() => removeOption(option.id)}
+                color="gray"
+                size="compact-xs"
+                leftSection={<IconPlus size={13} />}
+                disabled={options.length >= MAX_STATUS_BLOCK_OPTIONS}
+                onClick={addOption}
               >
-                <IconTrash size={13} />
-              </ActionIcon>
-            </div>
-          ))}
-          <Button
-            variant="subtle"
-            size="compact-xs"
-            leftSection={<IconPlus size={13} />}
-            disabled={options.length >= MAX_STATUS_BLOCK_OPTIONS}
-            onClick={addOption}
-          >
-            {kind === "status" ? t("Add status") : t("Add category")}
-          </Button>
-        </Stack>
+                {kind === "status" ? t("Add status") : t("Add category")}
+              </Button>
+            </Stack>
+          </>
+        )}
       </Popover.Dropdown>
     </Popover>
   );

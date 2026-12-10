@@ -17,7 +17,7 @@ SelfDC 不包含 Docmost 私有的服务端 EE 代码（`apps/server/src/ee` 是
 | MCP 服务器 | 设置 → AI 设置 → MCP | `core/mcp` | `/mcp` 暴露 22 个与工作区交互的工具（页面增删改查、移动/复制、空间、评论、模板、附件搜索、成员）；使用 API 密钥 Bearer 认证，只读密钥自动只暴露读工具；支持 MCP 2025-06-18 Streamable HTTP。OAuth 强制开关仍属 EE（未授予 `mcp:controls`）。 |
 | 安全与共享开关 | 安全设置、空间设置 | 既有 OSS 服务 + 授权开关 | `SECURITY_SETTINGS`、`SHARING_CONTROLS`、`EXPORT_CONTROLS`、`RETENTION`、`VIEWER_COMMENTS`、`PUBLIC_SPACE_APPEARANCE`。这些开关的校验逻辑本来就在 OSS 服务内。 |
 | 模板 | 模板列表/套用/变量 | `core/template` | 上游付费模板的服务端实现已在 OSS 中，社区版直接启用；成员建模板受工作区开关控制。 |
-| 计划类原生块（状态块/看板/日历/时间线） | `/` 命令中的「状态块」「看板块」「日历块」「时间线块」 | `@docmost/editor-ext` 的 `statusBlock`、`kanban`、`timeline`、`calendar` 节点 | 数据作为节点属性写在页面内容里，随协作同步，不依赖任何后端模块。状态块支持自定义状态与归属两组选项（增删改、改颜色），头部显示创建者，并内嵌任意块（图片、视频、表格、其它块）；看板卡片可在列表间拖动。授权无需 Bases。 |
+| 计划类原生块（状态块/看板/日历/时间线） | `/` 命令中的「状态块」「看板块」「日历块」「时间线块」 | `@docmost/editor-ext` 的 `statusBlock`、`kanban`、`timeline`、`calendar` 节点 | 数据作为节点属性写在页面内容里，随协作同步，不依赖任何后端模块。状态块支持自定义状态与归属两组选项（增删改、改颜色），头部显示创建者，并内嵌任意块（图片、视频、表格、其它块）；`statusBoard` 把状态块竖排成看板并按归属/状态筛选（用装饰器隐藏，不写回数据）；看板卡片可在列表间拖动。授权无需 Bases。 |
 
 覆盖到的验收：
 

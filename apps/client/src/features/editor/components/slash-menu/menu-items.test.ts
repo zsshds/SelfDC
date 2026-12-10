@@ -5,6 +5,7 @@ import { getDefaultStore } from "jotai";
 import {
   RecentlyUpdated,
   StatusBlock,
+  StatusBoard,
   type RecentlyUpdatedAttributes,
 } from "@docmost/editor-ext";
 import { currentUserAtom } from "@/features/user/atoms/current-user-atom";
@@ -119,6 +120,30 @@ describe("inserting a status block", () => {
       },
     });
     expect(editor.getJSON().content?.[0].attrs!.categoryOptions).toHaveLength(3);
+  });
+
+  it("inserts a status board holding a stamped status block", () => {
+    getDefaultStore().set(currentUserAtom, {
+      user: { id: "user-1", name: "Ada" },
+      workspace: { id: "workspace-1" },
+    } as any);
+    editor = new Editor({
+      extensions: [StarterKit, StatusBlock, StatusBoard],
+      content: "<p>/board</p>",
+    });
+
+    const item = Object.values(getSuggestionItems({ query: "status board" }))
+      .flat()
+      .find(({ title }) => title === "Status board");
+    expect(item).toBeDefined();
+    item!.command({ editor, range: { from: 1, to: 7 } });
+
+    const [board] = editor.getJSON().content!;
+    expect(board).toMatchObject({ type: "statusBoard" });
+    expect(board.content?.[0]).toMatchObject({
+      type: "statusBlock",
+      attrs: { createdBy: "Ada" },
+    });
   });
 });
 

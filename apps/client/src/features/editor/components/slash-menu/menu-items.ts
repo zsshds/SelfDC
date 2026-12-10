@@ -40,6 +40,7 @@ import {
   IconRotate2,
   IconSuperscript,
   IconProgress,
+  IconClipboardList,
 } from "@tabler/icons-react";
 import {
   CommandProps,
@@ -79,6 +80,7 @@ import { isCloud } from "@/lib/config";
 import { Feature } from "@/ee/features";
 import { getDefaultStore } from "jotai";
 import { userAtom } from "@/features/user/atoms/current-user-atom";
+import { buildStatusBlockAttrs } from "@/features/editor/components/status-block/defaults";
 
 const CommandGroups: SlashMenuGroupedItemsType = {
   basic: [
@@ -454,31 +456,40 @@ const CommandGroups: SlashMenuGroupedItemsType = {
           .chain()
           .focus()
           .deleteRange(range)
-          .insertStatusBlock({
-            options: [
-              {
-                id: "not-started",
-                label: i18n.t("Not started"),
-                color: "gray",
-              },
-              {
-                id: "in-progress",
-                label: i18n.t("In progress"),
-                color: "blue",
-              },
-              { id: "done", label: i18n.t("Done"), color: "green" },
-            ],
-            categoryOptions: [
-              { id: "art", label: i18n.t("Art"), color: "purple" },
-              { id: "design", label: i18n.t("Design"), color: "yellow" },
-              {
-                id: "engineering",
-                label: i18n.t("Engineering"),
-                color: "blue",
-              },
-            ],
-            createdById: user?.id ?? "",
-            createdBy: user?.name ?? "",
+          .insertStatusBlock(
+            buildStatusBlockAttrs({
+              createdById: user?.id ?? "",
+              createdBy: user?.name ?? "",
+            }),
+          )
+          .run();
+      },
+    },
+    {
+      title: "Status board",
+      description: "Stack status blocks and filter them by owner or status.",
+      searchTerms: [
+        "status",
+        "board",
+        "kanban",
+        "filter",
+        "list",
+        "issue",
+        "problem",
+        "owner",
+      ],
+      icon: IconClipboardList,
+      command: ({ editor, range }: CommandProps) => {
+        const user = getDefaultStore().get(userAtom);
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .insertStatusBoard({
+            block: buildStatusBlockAttrs({
+              createdById: user?.id ?? "",
+              createdBy: user?.name ?? "",
+            }),
           })
           .run();
       },

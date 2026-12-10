@@ -2698,5 +2698,16 @@
   "Add category": "Add category",
   "Remove category": "Remove category",
   "New category": "New category",
-  "Creator: {{name}}": "Creator: {{name}}"
+  "Creator: {{name}}": "Creator: {{name}}",
+  "Category": "Category",
+  "Status board": "Status board",
+  "Stack status blocks and filter them by owner or status.": "Stack status blocks and filter them by owner or status.",
+  "Status board title": "Status board title",
+  "{{visible}} of {{total}} shown": "{{visible}} of {{total}} shown",
+  "{{count}} blocks": "{{count}} blocks",
+  "Delete board": "Delete board",
+  "Clear filters": "Clear filters",
+  "Add status block": "Add status block",
+  "No status blocks yet": "No status blocks yet",
+  "No status blocks match these filters": "No status blocks match these filters"
 }

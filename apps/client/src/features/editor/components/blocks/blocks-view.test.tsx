@@ -8,10 +8,12 @@ import {
   Calendar,
   Kanban,
   StatusBlock,
+  StatusBoard,
   Timeline,
   toDateString,
 } from "@docmost/editor-ext";
 import StatusBlockView from "../status-block/status-block-view";
+import StatusBoardView from "../status-board/status-board-view";
 import KanbanView from "../kanban/kanban-view";
 import TimelineView from "../timeline/timeline-view";
 import CalendarView from "../calendar/calendar-view";
@@ -193,5 +195,81 @@ describe("calendar node view", () => {
       expect(events).toHaveLength(1);
       expect(events[0].label).toBe("New event");
     });
+  });
+});
+
+describe("status board node view", () => {
+  const mountBoard = () => {
+    const editor = mount([
+      StarterKit,
+      StatusBlock.configure({ view: StatusBlockView }),
+      StatusBoard.configure({ view: StatusBoardView }),
+    ]);
+    editor.commands.insertStatusBoard();
+    return editor;
+  };
+
+  it("adds another status block to the board", async () => {
+    const editor = mountBoard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add status block" }));
+
+    await waitFor(() => {
+      const board = editor.getJSON().content!.find(
+        (node) => node.type === "statusBoard",
+      )!;
+      expect(board.content).toHaveLength(2);
+    });
+  });
+
+  it("hides the blocks that a filter excludes", async () => {
+    const editor = mountBoard();
+
+    const filter = await screen.findByRole("button", { name: "Category" });
+    fireEvent.click(filter);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Art" }));
+
+    await waitFor(() => {
+      const board = editor.getJSON().content!.find(
+        (node) => node.type === "statusBoard",
+      )!;
+      expect(board.attrs!.filters).toMatchObject({ categories: ["art"] });
+    });
+
+    const block = document.querySelector('[data-type="statusBlock"]')!;
+    expect(block.className).toMatch(/hidden/);
+    expect(screen.getByText("No status blocks match these filters")).toBeTruthy();
+  });
+});
+
+describe("status block in read mode", () => {
+  it("still lets a reader with write permission change the status", async () => {
+    const editor = mountStatusBlock();
+    (editor.storage as unknown as Record<string, unknown>).pageWritable = true;
+    editor.setEditable(false);
+
+    const status = await screen.findByRole("button", { name: "Set status" });
+    expect(status.hasAttribute("data-readonly")).toBe(false);
+
+    fireEvent.click(status);
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+
+    await waitFor(() => {
+      const attrs = editor.getJSON().content!.find(
+        (node) => node.type === "statusBlock",
+      )!.attrs;
+      expect(attrs!.selectedId).toBe("done");
+    });
+  });
+
+  it("leaves the pills inert for a reader who cannot write the page", async () => {
+    const editor = mountStatusBlock();
+    editor.setEditable(false);
+
+    const status = await screen.findByRole("button", { name: "Set status" });
+    expect(status.hasAttribute("data-readonly")).toBe(true);
+
+    fireEvent.click(status);
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   });
 });

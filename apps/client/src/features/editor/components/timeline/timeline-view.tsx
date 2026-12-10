@@ -7,6 +7,7 @@ import {
 import { ActionIcon, Button, Menu, TextInput, Tooltip } from "@mantine/core";
 import { IconDots, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n.ts";
 import {
   addDays,
   generateNodeId,
@@ -54,6 +55,19 @@ export default function TimelineView(props: NodeViewProps) {
 
   const domain = useMemo(() => computeDomain(rows), [rows]);
 
+  const locale = i18n.resolvedLanguage || "en-US";
+  const formatDay = (value: string | number) => {
+    const date = typeof value === "number" ? new Date(value) : new Date(`${value}T00:00:00`);
+    return new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(date);
+  };
+  const rangeLabel = domain
+    ? `${formatDay(domain.start)} – ${formatDay(domain.end - DAY)}`
+    : t("No date range");
+
   const setRows = (next: TimelineRow[]) =>
     updateAttributes({ rows: normalizeTimelineRows(next) });
 
@@ -100,13 +114,7 @@ export default function TimelineView(props: NodeViewProps) {
     <NodeViewWrapper className={classes.root} data-type="timeline">
       <div contentEditable={false}>
         <div className={classes.header}>
-          <span className={classes.range}>
-            {domain
-              ? `${toDateString(new Date(domain.start))} — ${toDateString(
-                  new Date(domain.end - DAY),
-                )}`
-              : t("No date range")}
-          </span>
+          <span className={classes.range}>{rangeLabel}</span>
           {isEditable && (
             <Menu position="bottom-end" withArrow shadow="md" withinPortal>
               <Menu.Target>
@@ -114,6 +122,8 @@ export default function TimelineView(props: NodeViewProps) {
                   variant="subtle"
                   color="gray"
                   aria-label={t("Block actions")}
+                  size="sm"
+                  className={classes.moreButton}
                 >
                   <IconDots size={15} />
                 </ActionIcon>
@@ -158,8 +168,17 @@ export default function TimelineView(props: NodeViewProps) {
                   <Tooltip label={t("Start date")} withArrow>
                     <TextInput
                       type="date"
-                      size="xs"
-                      variant="default"
+                      variant="unstyled"
+                      styles={{
+                        input: {
+                          height: 24,
+                          minHeight: 24,
+                          padding: "0 4px",
+                          fontSize: 12,
+                          color: "var(--mantine-color-dimmed)",
+                          fontVariantNumeric: "tabular-nums",
+                        },
+                      }}
                       className={classes.dateInput}
                       aria-label={t("Start date")}
                       value={row.start}
@@ -177,8 +196,17 @@ export default function TimelineView(props: NodeViewProps) {
                   <Tooltip label={t("End date")} withArrow>
                     <TextInput
                       type="date"
-                      size="xs"
-                      variant="default"
+                      variant="unstyled"
+                      styles={{
+                        input: {
+                          height: 24,
+                          minHeight: 24,
+                          padding: "0 4px",
+                          fontSize: 12,
+                          color: "var(--mantine-color-dimmed)",
+                          fontVariantNumeric: "tabular-nums",
+                        },
+                      }}
                       className={classes.dateInput}
                       aria-label={t("End date")}
                       value={row.end}

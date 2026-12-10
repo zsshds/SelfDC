@@ -5,7 +5,12 @@ import {
   Calendar,
   Kanban,
   StatusBlock,
+  StatusBoard,
   Timeline,
+  activeStatusBoardFilters,
+  countVisibleStatusBlocks,
+  normalizeStatusBoardFilters,
+  statusBlockMatchesFilters,
   normalizeCalendarEvents,
   normalizeCalendarMonth,
   normalizeKanbanColumns,
@@ -27,6 +32,7 @@ const createEditor = (content?: string) =>
     extensions: [
       StarterKit,
       StatusBlock,
+      StatusBoard,
       Kanban,
       Timeline,
       Calendar,
@@ -218,5 +224,73 @@ describe("calendar block", () => {
 
   it("falls back to the current month when the attribute is unreadable", () => {
     expect(normalizeCalendarMonth("nope")).toBe(toMonthString(new Date()));
+  });
+});
+
+describe("status board", () => {
+  it("inserts a board holding one status block", () => {
+    editor = createEditor();
+    editor.commands.insertStatusBoard({ title: "Sprint" });
+
+    const [board] = editor.getJSON().content!;
+    expect(board).toMatchObject({
+      type: "statusBoard",
+      attrs: { title: "Sprint", filters: { categories: [], statuses: [] } },
+    });
+    expect(board.content?.[0]).toMatchObject({ type: "statusBlock" });
+  });
+
+  it("normalizes the filters it reads back", () => {
+    expect(
+      normalizeStatusBoardFilters({
+        categories: ["art", " art ", "", 3],
+        statuses: null,
+      }),
+    ).toEqual({ categories: ["art"], statuses: [] });
+    expect(normalizeStatusBoardFilters(undefined)).toEqual({
+      categories: [],
+      statuses: [],
+    });
+  });
+
+  it("matches blocks by owner and status and ignores filter entries whose option is gone", () => {
+    editor = createEditor();
+    editor.commands.insertStatusBoard({
+      block: {
+        options,
+        categoryOptions: [{ id: "art", label: "Art", color: "purple" }],
+        categoryId: "art",
+      },
+    });
+
+    const board = () =>
+      editor.state.doc.firstChild!;
+
+    expect(countVisibleStatusBlocks(board())).toEqual({ visible: 1, total: 1 });
+
+    const filters = { categories: ["art"], statuses: ["open"] };
+    const block = editor.state.doc.firstChild!.firstChild!;
+    expect(statusBlockMatchesFilters(block, filters)).toBe(true);
+    expect(
+      statusBlockMatchesFilters(block, { categories: ["design"], statuses: [] }),
+    ).toBe(false);
+    expect(
+      statusBlockMatchesFilters(block, { categories: [], statuses: ["done"] }),
+    ).toBe(false);
+
+    // a filter naming an option the board no longer has is dropped, so it
+    // cannot hide every block with nothing to clear
+    editor.commands.command(({ tr }) => {
+      tr.setNodeMarkup(0, undefined, {
+        title: "Sprint",
+        filters: { categories: ["deleted"], statuses: ["open"] },
+      });
+      return true;
+    });
+    expect(activeStatusBoardFilters(board())).toEqual({
+      categories: [],
+      statuses: ["open"],
+    });
+    expect(countVisibleStatusBlocks(board())).toEqual({ visible: 1, total: 1 });
   });
 });

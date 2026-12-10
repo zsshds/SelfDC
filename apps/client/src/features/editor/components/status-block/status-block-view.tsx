@@ -4,11 +4,13 @@ import {
   useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
-import { ActionIcon, Divider, Group, Menu } from "@mantine/core";
+import { ActionIcon, Group, Menu } from "@mantine/core";
 import { IconDots, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
+import clsx from "clsx";
 import {
+  STATUS_BOARD_HIDDEN_CLASS,
   getSelectedBlockOption,
   getSelectedStatusOption,
   normalizeCategoryOptions,
@@ -20,7 +22,7 @@ import { OptionPill } from "./option-pill";
 import classes from "./status-block.module.css";
 
 export default function StatusBlockView(props: NodeViewProps) {
-  const { node, editor, updateAttributes, deleteNode } = props;
+  const { node, editor, decorations, updateAttributes, deleteNode } = props;
   const { t } = useTranslation();
 
   const statusOptions = normalizeStatusBlockOptions(node.attrs.options);
@@ -38,6 +40,22 @@ export default function StatusBlockView(props: NodeViewProps) {
   const isEditable = useEditorState({
     editor,
     selector: (ctx) => ctx.editor?.isEditable ?? false,
+  });
+
+  // A reader looking at the page in view mode can still change a status; the
+  // page-level write permission is what decides, not the editor's read mode.
+  const pageWritable = Boolean(
+    (editor.storage as unknown as Record<string, unknown>)?.pageWritable,
+  );
+  const canChangeValue = isEditable || pageWritable;
+
+  const hiddenByBoardFilter = (decorations ?? []).some((decoration) => {
+    const className = (decoration.type as { attrs?: { class?: string } }).attrs
+      ?.class;
+    return (
+      typeof className === "string" &&
+      className.split(" ").includes(STATUS_BOARD_HIDDEN_CLASS)
+    );
   });
 
   const setStatusOptions = (next: typeof statusOptions) => {
@@ -70,21 +88,27 @@ export default function StatusBlockView(props: NodeViewProps) {
 
   return (
     <NodeViewWrapper
-      className={classes.root}
+      className={clsx(classes.root, {
+        [classes.hidden]: hiddenByBoardFilter,
+      })}
       data-type="statusBlock"
       style={blockStyle}
     >
       <div className={classes.header} contentEditable={false}>
         <div className={classes.titleBlock}>
-          <BlockField
-            value={node.attrs.title ?? ""}
-            ariaLabel={t("Status block title")}
-            placeholder={t("Status block title")}
-            disabled={!isEditable}
-            className={classes.title}
-            size="sm"
-            onChange={(title) => updateAttributes({ title })}
-          />
+          {isEditable ? (
+            <BlockField
+              value={node.attrs.title ?? ""}
+              ariaLabel={t("Status block title")}
+              placeholder={t("Status block title")}
+              className={classes.title}
+              onChange={(title) => updateAttributes({ title })}
+            />
+          ) : (
+            <h2 className={classes.titleStatic}>
+              {node.attrs.title || t("Status block title")}
+            </h2>
+          )}
           {node.attrs.createdBy && (
             <div className={classes.meta}>
               {t("Creator: {{name}}", { name: node.attrs.createdBy })}
@@ -92,12 +116,12 @@ export default function StatusBlockView(props: NodeViewProps) {
           )}
         </div>
 
-        <Group gap={4} wrap="nowrap">
+        <Group gap={6} wrap="nowrap" className={classes.actions}>
           <OptionPill
             kind="category"
             options={categoryOptions}
             selectedId={node.attrs.categoryId ?? ""}
-            isEditable={isEditable}
+            canEdit={canChangeValue}
             placeholder={t("Unassigned")}
             onSelect={(categoryId) => updateAttributes({ categoryId })}
             onOptionsChange={setCategoryOptions}
@@ -107,7 +131,7 @@ export default function StatusBlockView(props: NodeViewProps) {
             kind="status"
             options={statusOptions}
             selectedId={selected?.id ?? ""}
-            isEditable={isEditable}
+            canEdit={canChangeValue}
             onSelect={(selectedId) => updateAttributes({ selectedId })}
             onOptionsChange={setStatusOptions}
           />
@@ -118,6 +142,8 @@ export default function StatusBlockView(props: NodeViewProps) {
                 <ActionIcon
                   variant="subtle"
                   color="gray"
+                  size="sm"
+                  className={classes.moreButton}
                   aria-label={t("Block actions")}
                 >
                   <IconDots size={16} />
@@ -137,7 +163,6 @@ export default function StatusBlockView(props: NodeViewProps) {
         </Group>
       </div>
 
-      <Divider mb={6} />
       <NodeViewContent className={classes.content} />
     </NodeViewWrapper>
   );
