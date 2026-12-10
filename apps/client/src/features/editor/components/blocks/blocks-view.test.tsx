@@ -15,6 +15,8 @@ import {
 import StatusBlockView from "../status-block/status-block-view";
 import StatusBoardView from "../status-board/status-board-view";
 import { getBoardFilters } from "../status-board/filter-store";
+import { getDefaultStore } from "jotai";
+import { currentUserAtom } from "@/features/user/atoms/current-user-atom";
 import KanbanView from "../kanban/kanban-view";
 import TimelineView from "../timeline/timeline-view";
 import CalendarView from "../calendar/calendar-view";
@@ -226,7 +228,11 @@ describe("status board node view", () => {
     return editor;
   };
 
-  it("adds another status block to the board", async () => {
+  it("adds another status block to the board, with its author", async () => {
+    getDefaultStore().set(currentUserAtom, {
+      user: { id: "user-1", name: "Ada" },
+      workspace: { id: "workspace-1" },
+    } as any);
     const editor = mountBoard();
 
     fireEvent.click(await screen.findByRole("button", { name: "Add status block" }));
@@ -236,7 +242,13 @@ describe("status board node view", () => {
         (node) => node.type === "statusBoard",
       )!;
       expect(board.content).toHaveLength(2);
+      expect((board.content![1] as { attrs?: unknown }).attrs).toMatchObject({
+        createdById: "user-1",
+        createdBy: "Ada",
+      });
     });
+
+    getDefaultStore().set(currentUserAtom, null);
   });
 
   it("hides the blocks that a filter excludes", async () => {

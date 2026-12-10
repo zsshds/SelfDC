@@ -78,8 +78,6 @@ import { isIntegrationInstalled } from "@/features/integration/utils/installed-i
 import { requestMicrosoftPicker } from "@/features/microsoft/atoms/microsoft-atoms";
 import { isCloud } from "@/lib/config";
 import { Feature } from "@/ee/features";
-import { getDefaultStore } from "jotai";
-import { userAtom } from "@/features/user/atoms/current-user-atom";
 import { buildStatusBlockAttrs } from "@/features/editor/components/status-block/defaults";
 
 const CommandGroups: SlashMenuGroupedItemsType = {
@@ -451,17 +449,11 @@ const CommandGroups: SlashMenuGroupedItemsType = {
       ],
       icon: IconProgress,
       command: ({ editor, range }: CommandProps) => {
-        const user = getDefaultStore().get(userAtom);
         editor
           .chain()
           .focus()
           .deleteRange(range)
-          .insertStatusBlock(
-            buildStatusBlockAttrs({
-              createdById: user?.id ?? "",
-              createdBy: user?.name ?? "",
-            }),
-          )
+          .insertStatusBlock(buildStatusBlockAttrs())
           .run();
       },
     },
@@ -480,17 +472,11 @@ const CommandGroups: SlashMenuGroupedItemsType = {
       ],
       icon: IconClipboardList,
       command: ({ editor, range }: CommandProps) => {
-        const user = getDefaultStore().get(userAtom);
         editor
           .chain()
           .focus()
           .deleteRange(range)
-          .insertStatusBoard({
-            block: buildStatusBlockAttrs({
-              createdById: user?.id ?? "",
-              createdBy: user?.name ?? "",
-            }),
-          })
+          .insertStatusBoard({ block: buildStatusBlockAttrs() })
           .run();
       },
     },

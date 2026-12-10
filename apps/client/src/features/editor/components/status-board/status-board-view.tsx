@@ -214,6 +214,7 @@ export default function StatusBoardView(props: NodeViewProps) {
                 color="gray"
                 size="sm"
                 aria-label={t("Add status block")}
+                data-add-status-block
                 onClick={addStatusBlock}
               >
                 <IconPlus size={16} />
@@ -267,6 +268,7 @@ export default function StatusBoardView(props: NodeViewProps) {
               color="gray"
               size="compact-xs"
               leftSection={<IconPlus size={13} />}
+              data-add-status-block
               onClick={addStatusBlock}
             >
               {t("Add status block")}
