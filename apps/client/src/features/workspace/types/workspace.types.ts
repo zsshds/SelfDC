@@ -43,7 +43,6 @@ export interface IWorkspace {
 
 export interface IWorkspaceSettings {
   selfRegistrationEnabled?: boolean;
-  selfdcTemplateSpaceId?: string;
   ai?: IWorkspaceAiSettings;
   sharing?: IWorkspaceSharingSettings;
   export?: IWorkspaceExportSettings;

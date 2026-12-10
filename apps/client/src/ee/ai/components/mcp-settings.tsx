@@ -106,7 +106,9 @@ export default function McpSettings() {
             </CopyButton>
           </Group>
           <Text size="sm" c="dimmed" mt="xs">
-            {t("Connect AI assistants with your Docmost account via OAuth.")}
+            {t(
+              "Connect AI assistants with an API key created in Settings → Account → API keys.",
+            )}
           </Text>
 
           <McpEnforceOauthSetting />
