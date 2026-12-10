@@ -1,22 +1,26 @@
-import type { StatusColor } from "@docmost/editor-ext";
+import {
+  BLOCK_COLOR_PALETTE,
+  DEFAULT_BLOCK_COLOR,
+  normalizeBlockColor,
+} from "@docmost/editor-ext";
 
-export const BLOCK_COLORS: StatusColor[] = [
-  "gray",
-  "blue",
-  "green",
-  "yellow",
-  "red",
-  "purple",
-];
+export { BLOCK_COLOR_PALETTE, DEFAULT_BLOCK_COLOR };
 
-const mantineName = (color: StatusColor) =>
-  color === "purple" ? "violet" : color;
+export const resolveBlockColor = (color: string | undefined) =>
+  normalizeBlockColor(color);
 
-export const colorVar = (color: StatusColor) =>
-  `var(--mantine-color-${mantineName(color)}-4)`;
+/** Solid colour, for bars, dots and the block accent. */
+export const colorVar = (color: string | undefined) => resolveBlockColor(color);
 
-export const colorLightVar = (color: StatusColor) =>
-  `var(--mantine-color-${mantineName(color)}-light)`;
+/** Tinted background, mixed against whatever surface sits underneath. */
+export const colorSoft = (color: string | undefined) =>
+  `color-mix(in srgb, ${resolveBlockColor(color)} 20%, transparent)`;
 
-export const colorTextVar = (color: StatusColor) =>
-  `var(--mantine-color-${mantineName(color)}-light-color)`;
+/**
+ * Readable label colour on top of the tinted background: mixed towards the
+ * page text colour so it stays legible in both schemes.
+ */
+export const colorText = (color: string | undefined) =>
+  `color-mix(in srgb, ${resolveBlockColor(color)} 62%, var(--mantine-color-text))`;
+
+export const colorRgb = (color: string | undefined) => resolveBlockColor(color);

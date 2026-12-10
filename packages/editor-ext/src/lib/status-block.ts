@@ -1,14 +1,16 @@
 import { Node } from '@tiptap/core';
 import { ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import type { ComponentType } from 'react';
-import { STATUS_COLORS, type StatusColor } from './status';
-
-export type StatusBlockColor = StatusColor;
+import {
+  DEFAULT_BLOCK_COLOR,
+  normalizeBlockColor,
+} from './block-data';
 
 export interface StatusBlockOption {
   id: string;
   label: string;
-  color: StatusBlockColor;
+  /** A hex value from the block palette. */
+  color: string;
 }
 
 export interface StatusBlockAttributes {
@@ -37,20 +39,16 @@ export const MAX_STATUS_BLOCK_LABEL_LENGTH = 40;
  * no options of its own.
  */
 export const DEFAULT_STATUS_BLOCK_OPTIONS: StatusBlockOption[] = [
-  { id: 'not-started', label: 'Not started', color: 'gray' },
-  { id: 'in-progress', label: 'In progress', color: 'blue' },
-  { id: 'done', label: 'Done', color: 'green' },
+  { id: 'not-started', label: 'Not started', color: '#9a9a96' },
+  { id: 'in-progress', label: 'In progress', color: '#7e96b8' },
+  { id: 'done', label: 'Done', color: '#8ca68c' },
 ];
 
 export const DEFAULT_CATEGORY_OPTIONS: StatusBlockOption[] = [
-  { id: 'art', label: 'Art', color: 'purple' },
-  { id: 'design', label: 'Design', color: 'yellow' },
-  { id: 'engineering', label: 'Engineering', color: 'blue' },
+  { id: 'art', label: 'Art', color: '#a393ae' },
+  { id: 'design', label: 'Design', color: '#c3a65c' },
+  { id: 'engineering', label: 'Engineering', color: '#7e96b8' },
 ];
-
-const isColor = (value: unknown): value is StatusBlockColor =>
-  typeof value === 'string' &&
-  (STATUS_COLORS as readonly string[]).includes(value);
 
 const normalizeLabel = (value: unknown): string =>
   typeof value === 'string'
@@ -79,7 +77,7 @@ export function normalizeStatusBlockOptions(
     options.push({
       id,
       label,
-      color: isColor(option.color) ? option.color : 'gray',
+      color: normalizeBlockColor(option.color),
     });
     if (options.length === MAX_STATUS_BLOCK_OPTIONS) break;
   }

@@ -2709,5 +2709,18 @@
   "Clear filters": "Clear filters",
   "Add status block": "Add status block",
   "No status blocks yet": "No status blocks yet",
-  "No status blocks match these filters": "No status blocks match these filters"
+  "No status blocks match these filters": "No status blocks match these filters",
+  "graphite": "graphite",
+  "mist": "mist",
+  "sky": "sky",
+  "teal": "teal",
+  "sage": "sage",
+  "moss": "moss",
+  "oat": "oat",
+  "mustard": "mustard",
+  "clay": "clay",
+  "brick": "brick",
+  "rose": "rose",
+  "lilac": "lilac",
+  "indigo": "indigo"
 }

@@ -2709,5 +2709,18 @@
   "Clear filters": "清除筛选",
   "Add status block": "添加状态块",
   "No status blocks yet": "还没有状态块",
-  "No status blocks match these filters": "没有符合筛选条件的状态块"
+  "No status blocks match these filters": "没有符合筛选条件的状态块",
+  "graphite": "石墨灰",
+  "mist": "雾灰蓝",
+  "sky": "雾霾蓝",
+  "teal": "灰青",
+  "sage": "鼠尾草绿",
+  "moss": "苔藓绿",
+  "oat": "燕麦",
+  "mustard": "芥末黄",
+  "clay": "陶土",
+  "brick": "砖红",
+  "rose": "藕粉",
+  "lilac": "香芋紫",
+  "indigo": "靛灰"
 }

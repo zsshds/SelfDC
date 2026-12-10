@@ -179,10 +179,41 @@
   white-space: nowrap;
 }
 
+.optionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .optionRow {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.colorButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.colorDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.colorButton[aria-expanded="true"] .colorDot {
+  box-shadow:
+    0 0 0 2px var(--dm-block-surface),
+    0 0 0 3.5px var(--dm-block-border-strong);
 }
 
 .optionInput {

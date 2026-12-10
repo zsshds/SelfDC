@@ -14,6 +14,7 @@ import {
 } from "@docmost/editor-ext";
 import StatusBlockView from "../status-block/status-block-view";
 import StatusBoardView from "../status-board/status-board-view";
+import { getBoardFilters } from "../status-board/filter-store";
 import KanbanView from "../kanban/kanban-view";
 import TimelineView from "../timeline/timeline-view";
 import CalendarView from "../calendar/calendar-view";
@@ -80,8 +81,8 @@ const mountStatusBlock = () => {
       { id: "done", label: "Done", color: "green" },
     ],
     categoryOptions: [
-      { id: "art", label: "Art", color: "purple" },
-      { id: "design", label: "Design", color: "yellow" },
+      { id: "art", label: "Art", color: "#a393ae" },
+      { id: "design", label: "Design", color: "#c3a65c" },
     ],
     createdById: "user-1",
     createdBy: "Ada",
@@ -233,7 +234,11 @@ describe("status board node view", () => {
       const board = editor.getJSON().content!.find(
         (node) => node.type === "statusBoard",
       )!;
-      expect(board.attrs!.filters).toMatchObject({ categories: ["art"] });
+      // the filter belongs to this reader, not to the document
+      expect(getBoardFilters(board.attrs!.id as string)).toEqual({
+        categories: ["art"],
+        statuses: [],
+      });
     });
 
     const block = document.querySelector('[data-type="statusBlock"]')!;

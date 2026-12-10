@@ -30,7 +30,12 @@ import {
   type CalendarEvent,
 } from "@docmost/editor-ext";
 import { BlockField } from "../blocks/block-field";
-import { colorLightVar, colorTextVar, BLOCK_COLORS } from "../blocks/colors";
+import {
+  BLOCK_COLOR_PALETTE,
+  colorSoft,
+  colorText,
+  resolveBlockColor,
+} from "../blocks/colors";
 import i18n from "@/i18n.ts";
 import classes from "./calendar.module.css";
 
@@ -70,7 +75,7 @@ export default function CalendarView(props: NodeViewProps) {
       id: generateNodeId(),
       date,
       label: t("New event"),
-      color: "blue",
+      color: "#7e96b8",
     };
     setEvents([...events, event]);
     setOpenedEventId(event.id);
@@ -238,8 +243,8 @@ export default function CalendarView(props: NodeViewProps) {
                           className={classes.event}
                           style={
                             {
-                              "--event-color": colorLightVar(event.color),
-                              "--event-text-color": colorTextVar(event.color),
+                              "--event-color": colorSoft(event.color),
+                              "--event-text-color": colorText(event.color),
                             } as CSSProperties
                           }
                           onClick={() =>
@@ -273,15 +278,15 @@ export default function CalendarView(props: NodeViewProps) {
                           </ActionIcon>
                         </Group>
                         <Group gap={6} justify="center">
-                          {BLOCK_COLORS.map((color) => (
+                          {BLOCK_COLOR_PALETTE.map((entry) => (
                             <ColorSwatch
-                              key={color}
-                              color={colorLightVar(color)}
+                              key={entry.id}
+                              color={resolveBlockColor(entry.hex)}
                               size={18}
                               style={{ cursor: "pointer" }}
-                              aria-label={t(color)}
+                              aria-label={t(entry.id)}
                               onClick={() =>
-                                updateEvent(event.id, { color })
+                                updateEvent(event.id, { color: entry.hex })
                               }
                             />
                           ))}

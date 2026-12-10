@@ -10,19 +10,20 @@ import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
 import clsx from "clsx";
 import {
-  STATUS_BOARD_HIDDEN_CLASS,
   getSelectedBlockOption,
   getSelectedStatusOption,
   normalizeCategoryOptions,
   normalizeStatusBlockOptions,
+  statusBlockMatchesFilters,
 } from "@docmost/editor-ext";
 import { BlockField } from "../blocks/block-field";
-import { colorLightVar, colorTextVar, colorVar } from "../blocks/colors";
+import { colorSoft, colorText, colorVar } from "../blocks/colors";
+import { useBoardFilters } from "../status-board/filter-store";
 import { OptionPill } from "./option-pill";
 import classes from "./status-block.module.css";
 
 export default function StatusBlockView(props: NodeViewProps) {
-  const { node, editor, decorations, updateAttributes, deleteNode } = props;
+  const { node, editor, getPos, updateAttributes, deleteNode } = props;
   const { t } = useTranslation();
 
   const statusOptions = normalizeStatusBlockOptions(node.attrs.options);
@@ -49,14 +50,27 @@ export default function StatusBlockView(props: NodeViewProps) {
   );
   const canChangeValue = isEditable || pageWritable;
 
-  const hiddenByBoardFilter = (decorations ?? []).some((decoration) => {
-    const className = (decoration.type as { attrs?: { class?: string } }).attrs
-      ?.class;
-    return (
-      typeof className === "string" &&
-      className.split(" ").includes(STATUS_BOARD_HIDDEN_CLASS)
-    );
+  // the filters belong to the reader, so the block decides for itself whether
+  // the board around it is currently hiding it
+  const boardId = useEditorState({
+    editor,
+    selector: (ctx) => {
+      if (!ctx.editor) return null;
+      const pos = getPos();
+      if (typeof pos !== "number") return null;
+      try {
+        const parent = ctx.editor.state.doc.resolve(pos).parent;
+        if (parent.type.name !== "statusBoard") return null;
+        return (parent.attrs.id as string) || null;
+      } catch {
+        return null;
+      }
+    },
   });
+  const filters = useBoardFilters(boardId ?? undefined);
+  const hiddenByBoardFilter = boardId
+    ? !statusBlockMatchesFilters(node, filters)
+    : false;
 
   const setStatusOptions = (next: typeof statusOptions) => {
     const normalized = normalizeStatusBlockOptions(next);
@@ -81,9 +95,9 @@ export default function StatusBlockView(props: NodeViewProps) {
   };
 
   const blockStyle = {
-    "--status-block-color": colorVar(selected?.color ?? "gray"),
-    "--status-block-color-soft": colorLightVar(selected?.color ?? "gray"),
-    "--status-block-color-text": colorTextVar(selected?.color ?? "gray"),
+    "--status-block-color": colorVar(selected?.color),
+    "--status-block-color-soft": colorSoft(selected?.color),
+    "--status-block-color-text": colorText(selected?.color),
   } as CSSProperties;
 
   return (

@@ -8,7 +8,9 @@ import {
   StatusBoard,
   Timeline,
   activeStatusBoardFilters,
+  collectStatusBoardOptions,
   countVisibleStatusBlocks,
+  hasActiveStatusBoardFilters,
   normalizeStatusBoardFilters,
   statusBlockMatchesFilters,
   normalizeCalendarEvents,
@@ -20,8 +22,8 @@ import {
 } from "@docmost/editor-ext";
 
 const options = [
-  { id: "open", label: "Open", color: "red" as const },
-  { id: "done", label: "Done", color: "green" as const },
+  { id: "open", label: "Open", color: "#b26b60" },
+  { id: "done", label: "Done", color: "#8ca68c" },
 ];
 
 let editor: Editor;
@@ -57,7 +59,7 @@ describe("status block", () => {
     editor = createEditor();
     editor.commands.insertStatusBlock({
       options,
-      categoryOptions: [{ id: "art", label: "Art", color: "purple" }],
+      categoryOptions: [{ id: "art", label: "Art", color: "#a393ae" }],
       categoryId: "art",
       createdById: "user-1",
       createdBy: "Ada",
@@ -65,7 +67,7 @@ describe("status block", () => {
 
     expect(editor.getJSON().content![0].attrs).toMatchObject({
       categoryId: "art",
-      categoryOptions: [{ id: "art", label: "Art", color: "purple" }],
+      categoryOptions: [{ id: "art", label: "Art", color: "#a393ae" }],
       createdById: "user-1",
       createdBy: "Ada",
     });
@@ -99,7 +101,7 @@ describe("status block", () => {
     editor = createEditor();
     editor.commands.insertStatusBlock({
       options,
-      categoryOptions: [{ id: "art", label: "Art", color: "purple" }],
+      categoryOptions: [{ id: "art", label: "Art", color: "#a393ae" }],
       categoryId: "art",
       createdBy: "Ada",
     });
@@ -112,7 +114,7 @@ describe("status block", () => {
       options,
       selectedId: "open",
       categoryId: "art",
-      categoryOptions: [{ id: "art", label: "Art", color: "purple" }],
+      categoryOptions: [{ id: "art", label: "Art", color: "#a393ae" }],
       createdBy: "Ada",
     });
     reopened.destroy();
@@ -183,7 +185,7 @@ describe("timeline block", () => {
         label: "Ship",
         start: "2026-03-01",
         end: "2026-03-10",
-        color: "blue",
+        color: "#7e96b8",
       },
     ]);
   });
@@ -233,14 +235,12 @@ describe("status board", () => {
     editor.commands.insertStatusBoard({ title: "Sprint" });
 
     const [board] = editor.getJSON().content!;
-    expect(board).toMatchObject({
-      type: "statusBoard",
-      attrs: { title: "Sprint", filters: { categories: [], statuses: [] } },
-    });
+    expect(board).toMatchObject({ type: "statusBoard", attrs: { title: "Sprint" } });
+    expect(board.attrs!.id).toBeTruthy();
     expect(board.content?.[0]).toMatchObject({ type: "statusBlock" });
   });
 
-  it("normalizes the filters it reads back", () => {
+  it("normalizes the filters a reader stored", () => {
     expect(
       normalizeStatusBoardFilters({
         categories: ["art", " art ", "", 3],
@@ -253,23 +253,31 @@ describe("status board", () => {
     });
   });
 
-  it("matches blocks by owner and status and ignores filter entries whose option is gone", () => {
+  it("matches blocks by owner and status and ignores filters whose option is gone", () => {
     editor = createEditor();
     editor.commands.insertStatusBoard({
       block: {
         options,
-        categoryOptions: [{ id: "art", label: "Art", color: "purple" }],
+        categoryOptions: [{ id: "art", label: "Art", color: "#a393ae" }],
         categoryId: "art",
       },
     });
 
-    const board = () =>
-      editor.state.doc.firstChild!;
-
-    expect(countVisibleStatusBlocks(board())).toEqual({ visible: 1, total: 1 });
+    const board = () => editor.state.doc.firstChild!;
+    const boardOptions = collectStatusBoardOptions(board());
+    const block = board().firstChild!;
 
     const filters = { categories: ["art"], statuses: ["open"] };
-    const block = editor.state.doc.firstChild!.firstChild!;
+    expect(activeStatusBoardFilters(filters, boardOptions)).toEqual(filters);
+    expect(hasActiveStatusBoardFilters(filters)).toBe(true);
+    expect(hasActiveStatusBoardFilters({ categories: [], statuses: [] })).toBe(
+      false,
+    );
+    expect(countVisibleStatusBlocks(board(), filters)).toEqual({
+      visible: 1,
+      total: 1,
+    });
+
     expect(statusBlockMatchesFilters(block, filters)).toBe(true);
     expect(
       statusBlockMatchesFilters(block, { categories: ["design"], statuses: [] }),
@@ -277,20 +285,20 @@ describe("status board", () => {
     expect(
       statusBlockMatchesFilters(block, { categories: [], statuses: ["done"] }),
     ).toBe(false);
+    expect(
+      countVisibleStatusBlocks(board(), {
+        categories: ["design"],
+        statuses: [],
+      }),
+    ).toEqual({ visible: 0, total: 1 });
 
     // a filter naming an option the board no longer has is dropped, so it
     // cannot hide every block with nothing to clear
-    editor.commands.command(({ tr }) => {
-      tr.setNodeMarkup(0, undefined, {
-        title: "Sprint",
-        filters: { categories: ["deleted"], statuses: ["open"] },
-      });
-      return true;
-    });
-    expect(activeStatusBoardFilters(board())).toEqual({
-      categories: [],
-      statuses: ["open"],
-    });
-    expect(countVisibleStatusBlocks(board())).toEqual({ visible: 1, total: 1 });
+    expect(
+      activeStatusBoardFilters(
+        { categories: ["deleted"], statuses: ["open"] },
+        boardOptions,
+      ),
+    ).toEqual({ categories: [], statuses: ["open"] });
   });
 });

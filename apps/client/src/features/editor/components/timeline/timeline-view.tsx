@@ -79,7 +79,7 @@ export default function TimelineView(props: NodeViewProps) {
         label: t("New item"),
         start: today,
         end: addDays(today, 7),
-        color: "blue",
+        color: "#7e96b8",
       },
     ]);
 

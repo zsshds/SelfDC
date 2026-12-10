@@ -3,14 +3,14 @@ import { ActionIcon, Button, Divider, Popover, Stack } from "@mantine/core";
 import { IconCheck, IconChevronDown, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import {
+  DEFAULT_BLOCK_COLOR,
   MAX_STATUS_BLOCK_OPTIONS,
   generateNodeId,
-  type StatusBlockColor,
   type StatusBlockOption,
 } from "@docmost/editor-ext";
 import { BlockField } from "../blocks/block-field";
-import { BlockColorMenu } from "../blocks/block-color-menu";
-import { colorLightVar, colorTextVar } from "../blocks/colors";
+import { InlineColorPalette } from "../blocks/inline-color-palette";
+import { colorSoft, colorText, colorVar } from "../blocks/colors";
 import classes from "./status-block.module.css";
 
 type FieldKind = "status" | "category";
@@ -41,6 +41,7 @@ export function OptionPill({
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
+  const [editingColorFor, setEditingColorFor] = useState<string | null>(null);
 
   const label = (key: string) =>
     kind === "status" ? t(`Status ${key}`) : t(`Category ${key}`);
@@ -69,7 +70,7 @@ export function OptionPill({
       {
         id: generateNodeId(),
         label: t(kind === "status" ? "New status" : "New category"),
-        color: "gray" as StatusBlockColor,
+        color: DEFAULT_BLOCK_COLOR,
       },
     ]);
 
@@ -96,8 +97,8 @@ export function OptionPill({
           style={
             (selected
               ? {
-                  "--pill-color": colorLightVar(selected.color),
-                  "--pill-text": colorTextVar(selected.color),
+                  "--pill-color": colorSoft(selected.color),
+                  "--pill-text": colorText(selected.color),
                 }
               : undefined) as CSSProperties | undefined
           }
@@ -127,7 +128,7 @@ export function OptionPill({
             >
               <span
                 className={classes.optionDot}
-                style={{ backgroundColor: colorLightVar(option.color) }}
+                style={{ backgroundColor: colorSoft(option.color) }}
               />
               <span className={classes.optionLabel}>{option.label}</span>
               {option.id === selectedId && <IconCheck size={13} />}
@@ -141,34 +142,56 @@ export function OptionPill({
 
             <Stack gap={6}>
               {options.map((option) => (
-                <div key={option.id} className={classes.optionRow}>
-                  <BlockColorMenu
-                    color={option.color}
-                    onChange={(color) => updateOption(option.id, { color })}
-                    label={label("color")}
-                    size={16}
-                  />
-                  <BlockField
-                    value={option.label}
-                    ariaLabel={label("name")}
-                    onChange={(optionLabel) =>
-                      updateOption(option.id, { label: optionLabel })
-                    }
-                    className={classes.optionInput}
-                  />
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    disabled={options.length <= 1}
-                    aria-label={
-                      kind === "status"
-                        ? t("Remove status")
-                        : t("Remove category")
-                    }
-                    onClick={() => removeOption(option.id)}
-                  >
-                    <IconTrash size={13} />
-                  </ActionIcon>
+                <div key={option.id} className={classes.optionGroup}>
+                  <div className={classes.optionRow}>
+                    <button
+                      type="button"
+                      className={classes.colorButton}
+                      data-block-color
+                      aria-label={label("color")}
+                      aria-expanded={editingColorFor === option.id}
+                      onClick={() =>
+                        setEditingColorFor((current) =>
+                          current === option.id ? null : option.id,
+                        )
+                      }
+                    >
+                      <span
+                        className={classes.colorDot}
+                        style={{ backgroundColor: colorVar(option.color) }}
+                      />
+                    </button>
+                    <BlockField
+                      value={option.label}
+                      ariaLabel={label("name")}
+                      onChange={(optionLabel) =>
+                        updateOption(option.id, { label: optionLabel })
+                      }
+                      className={classes.optionInput}
+                    />
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      disabled={options.length <= 1}
+                      aria-label={
+                        kind === "status"
+                          ? t("Remove status")
+                          : t("Remove category")
+                      }
+                      onClick={() => removeOption(option.id)}
+                    >
+                      <IconTrash size={13} />
+                    </ActionIcon>
+                  </div>
+                  {editingColorFor === option.id && (
+                    <InlineColorPalette
+                      color={option.color}
+                      onChange={(color) => {
+                        updateOption(option.id, { color });
+                        setEditingColorFor(null);
+                      }}
+                    />
+                  )}
                 </div>
               ))}
               <Button

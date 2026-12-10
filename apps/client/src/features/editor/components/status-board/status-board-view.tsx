@@ -1,16 +1,11 @@
+import { useEffect } from "react";
 import {
   NodeViewContent,
   NodeViewWrapper,
   useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
-import {
-  ActionIcon,
-  Button,
-  Group,
-  Menu,
-  Tooltip,
-} from "@mantine/core";
+import { ActionIcon, Button, Group, Menu, Tooltip } from "@mantine/core";
 import {
   IconCheck,
   IconChevronDown,
@@ -23,13 +18,15 @@ import {
   activeStatusBoardFilters,
   collectStatusBoardOptions,
   countVisibleStatusBlocks,
+  hasActiveStatusBoardFilters,
   normalizeStatusBoardFilters,
   type StatusBoardFilters,
   type StatusBlockOption,
 } from "@docmost/editor-ext";
 import { BlockField } from "../blocks/block-field";
-import { colorLightVar } from "../blocks/colors";
+import { colorSoft } from "../blocks/colors";
 import { buildStatusBlockAttrs } from "../status-block/defaults";
+import { setBoardFilters, useBoardFilters } from "./filter-store";
 import classes from "./status-board.module.css";
 
 type FilterKind = keyof StatusBoardFilters;
@@ -39,7 +36,6 @@ function FilterMenu({
   label,
   options,
   selected,
-  disabled,
   onToggle,
   onClear,
 }: {
@@ -47,9 +43,8 @@ function FilterMenu({
   label: string;
   options: StatusBlockOption[];
   selected: string[];
-  disabled: boolean;
-  onToggle: (kind: FilterKind, id: string) => void;
-  onClear: (kind: FilterKind) => void;
+  onToggle: (id: string) => void;
+  onClear: () => void;
 }) {
   const { t } = useTranslation();
 
@@ -66,8 +61,9 @@ function FilterMenu({
         <button
           type="button"
           className={classes.filter}
+          data-filter-kind={kind}
           data-active={selected.length > 0 || undefined}
-          disabled={disabled || options.length === 0}
+          disabled={options.length === 0}
           aria-label={label}
         >
           <span>{label}</span>
@@ -84,13 +80,13 @@ function FilterMenu({
             leftSection={
               <span
                 className={classes.filterDot}
-                style={{ backgroundColor: colorLightVar(option.color) }}
+                style={{ backgroundColor: colorSoft(option.color) }}
               />
             }
             rightSection={
               selected.includes(option.id) ? <IconCheck size={13} /> : undefined
             }
-            onClick={() => onToggle(kind, option.id)}
+            onClick={() => onToggle(option.id)}
           >
             {option.label}
           </Menu.Item>
@@ -98,9 +94,7 @@ function FilterMenu({
         {selected.length > 0 && (
           <>
             <Menu.Divider />
-            <Menu.Item onClick={() => onClear(kind)}>
-              {t("Clear filters")}
-            </Menu.Item>
+            <Menu.Item onClick={onClear}>{t("Clear filters")}</Menu.Item>
           </>
         )}
       </Menu.Dropdown>
@@ -116,32 +110,45 @@ export default function StatusBoardView(props: NodeViewProps) {
     editor,
     selector: (ctx) => ctx.editor?.isEditable ?? false,
   });
-  const pageWritable = Boolean(
-    (editor.storage as unknown as Record<string, unknown>)?.pageWritable,
-  );
-  const canChangeValue = isEditable || pageWritable;
 
-  const filters = normalizeStatusBoardFilters(node.attrs.filters);
-  const active = activeStatusBoardFilters(node);
-  const { categories, statuses } = collectStatusBoardOptions(node);
-  const { visible, total } = countVisibleStatusBlocks(node);
-  const filtering = active.categories.length > 0 || active.statuses.length > 0;
+  const boardId = (node.attrs.id as string) || undefined;
+  const options = collectStatusBoardOptions(node);
+  // filters are the reader's own: they are not written to the document, so a
+  // reader in view mode can filter too
+  const stored = useBoardFilters(boardId);
+  const active = activeStatusBoardFilters(stored, options);
+  const filtering = hasActiveStatusBoardFilters(active);
+  const { visible, total } = countVisibleStatusBlocks(node, active);
 
-  const setFilters = (next: StatusBoardFilters) =>
-    updateAttributes({ filters: normalizeStatusBoardFilters(next) });
+  // drop filters whose option no longer exists, so they cannot hide everything
+  useEffect(() => {
+    if (!boardId) return;
+    if (
+      active.categories.length !== stored.categories.length ||
+      active.statuses.length !== stored.statuses.length
+    ) {
+      setBoardFilters(boardId, active);
+    }
+  }, [active, stored, boardId]);
 
   const toggleFilter = (kind: FilterKind, id: string) => {
-    const current = filters[kind];
-    setFilters({
-      ...filters,
-      [kind]: current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
-    });
+    const current = active[kind];
+    setBoardFilters(
+      boardId,
+      normalizeStatusBoardFilters({
+        ...active,
+        [kind]: current.includes(id)
+          ? current.filter((value) => value !== id)
+          : [...current, id],
+      }),
+    );
   };
 
   const clearFilter = (kind: FilterKind) =>
-    setFilters({ ...filters, [kind]: [] });
+    setBoardFilters(boardId, { ...active, [kind]: [] });
+
+  const clearAllFilters = () =>
+    setBoardFilters(boardId, { categories: [], statuses: [] });
 
   const addStatusBlock = () => {
     const pos = getPos();
@@ -166,9 +173,9 @@ export default function StatusBoardView(props: NodeViewProps) {
               onChange={(title) => updateAttributes({ title })}
             />
           ) : (
-            <h3 className={classes.titleStatic}>
+            <h1 className={classes.titleStatic}>
               {node.attrs.title || t("Status board title")}
-            </h3>
+            </h1>
           )}
           {total > 0 && (
             <div className={classes.meta}>
@@ -180,23 +187,24 @@ export default function StatusBoardView(props: NodeViewProps) {
         </div>
 
         <Group gap={6} wrap="nowrap" className={classes.controls}>
+          {total > 0 && (
+            <span className={classes.filterHint}>{t("Filter")}</span>
+          )}
           <FilterMenu
             kind="categories"
             label={t("Category")}
-            options={categories}
+            options={options.categories}
             selected={active.categories}
-            disabled={!canChangeValue}
-            onToggle={toggleFilter}
-            onClear={clearFilter}
+            onToggle={(id) => toggleFilter("categories", id)}
+            onClear={() => clearFilter("categories")}
           />
           <FilterMenu
             kind="statuses"
             label={t("Status")}
-            options={statuses}
+            options={options.statuses}
             selected={active.statuses}
-            disabled={!canChangeValue}
-            onToggle={toggleFilter}
-            onClear={clearFilter}
+            onToggle={(id) => toggleFilter("statuses", id)}
+            onClear={() => clearFilter("statuses")}
           />
 
           {isEditable && (
@@ -229,13 +237,7 @@ export default function StatusBoardView(props: NodeViewProps) {
               <Menu.Dropdown>
                 {filtering && (
                   <>
-                    <Menu.Item
-                      onClick={() =>
-                        updateAttributes({
-                          filters: { categories: [], statuses: [] },
-                        })
-                      }
-                    >
+                    <Menu.Item onClick={clearAllFilters}>
                       {t("Clear filters")}
                     </Menu.Item>
                     <Menu.Divider />
@@ -280,7 +282,7 @@ export default function StatusBoardView(props: NodeViewProps) {
             variant="subtle"
             color="gray"
             size="compact-xs"
-            onClick={() => updateAttributes({ filters: { categories: [], statuses: [] } })}
+            onClick={clearAllFilters}
           >
             {t("Clear filters")}
           </Button>

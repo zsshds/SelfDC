@@ -1,7 +1,7 @@
 import { Node } from '@tiptap/core';
 import { ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import type { ComponentType } from 'react';
-import { STATUS_COLORS, type StatusColor } from './status';
+import { normalizeBlockColor } from './block-data';
 import {
   clampBlockText,
   createBlockId,
@@ -14,7 +14,8 @@ export interface TimelineRow {
   label: string;
   start: string;
   end: string;
-  color: StatusColor;
+  /** A hex value from the block palette. */
+  color: string;
 }
 
 export interface TimelineAttributes {
@@ -28,10 +29,6 @@ export interface TimelineOptions {
 
 export const MAX_TIMELINE_ROWS = 200;
 export const MAX_TIMELINE_LABEL = 200;
-
-const isColor = (value: unknown): value is StatusColor =>
-  typeof value === 'string' &&
-  (STATUS_COLORS as readonly string[]).includes(value);
 
 export function normalizeTimelineRows(value: unknown): TimelineRow[] {
   if (!Array.isArray(value)) return [];
@@ -55,7 +52,7 @@ export function normalizeTimelineRows(value: unknown): TimelineRow[] {
       label: clampBlockText(row.label, MAX_TIMELINE_LABEL),
       start,
       end,
-      color: isColor(row.color) ? row.color : 'blue',
+      color: normalizeBlockColor(row.color, '#7e96b8'),
     });
     if (rows.length === MAX_TIMELINE_ROWS) break;
   }

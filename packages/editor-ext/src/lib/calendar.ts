@@ -1,7 +1,7 @@
 import { Node } from '@tiptap/core';
 import { ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import type { ComponentType } from 'react';
-import { STATUS_COLORS, type StatusColor } from './status';
+import { normalizeBlockColor } from './block-data';
 import {
   clampBlockText,
   createBlockId,
@@ -15,7 +15,8 @@ export interface CalendarEvent {
   id: string;
   date: string;
   label: string;
-  color: StatusColor;
+  /** A hex value from the block palette. */
+  color: string;
 }
 
 export interface CalendarAttributes {
@@ -30,10 +31,6 @@ export interface CalendarOptions {
 
 export const MAX_CALENDAR_EVENTS = 500;
 export const MAX_CALENDAR_LABEL = 200;
-
-const isColor = (value: unknown): value is StatusColor =>
-  typeof value === 'string' &&
-  (STATUS_COLORS as readonly string[]).includes(value);
 
 export function normalizeCalendarEvents(value: unknown): CalendarEvent[] {
   if (!Array.isArray(value)) return [];
@@ -56,7 +53,7 @@ export function normalizeCalendarEvents(value: unknown): CalendarEvent[] {
       id,
       date: event.date,
       label,
-      color: isColor(event.color) ? event.color : 'blue',
+      color: normalizeBlockColor(event.color, '#7e96b8'),
     });
     if (events.length === MAX_CALENDAR_EVENTS) break;
   }

@@ -10,14 +10,14 @@ export function buildStatusBlockAttrs(
 ): Partial<StatusBlockAttributes> {
   return {
     options: [
-      { id: "not-started", label: i18n.t("Not started"), color: "gray" },
-      { id: "in-progress", label: i18n.t("In progress"), color: "blue" },
-      { id: "done", label: i18n.t("Done"), color: "green" },
+      { id: "not-started", label: i18n.t("Not started"), color: "#9a9a96" },
+      { id: "in-progress", label: i18n.t("In progress"), color: "#7e96b8" },
+      { id: "done", label: i18n.t("Done"), color: "#8ca68c" },
     ],
     categoryOptions: [
-      { id: "art", label: i18n.t("Art"), color: "purple" },
-      { id: "design", label: i18n.t("Design"), color: "yellow" },
-      { id: "engineering", label: i18n.t("Engineering"), color: "blue" },
+      { id: "art", label: i18n.t("Art"), color: "#a393ae" },
+      { id: "design", label: i18n.t("Design"), color: "#c3a65c" },
+      { id: "engineering", label: i18n.t("Engineering"), color: "#7e96b8" },
     ],
     ...overrides,
   };

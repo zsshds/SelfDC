@@ -1,10 +1,8 @@
 import { Node } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import type { ComponentType } from 'react';
-import { jsonAttribute } from './block-data';
+import { generateNodeId } from './utils';
 import {
   normalizeCategoryOptions,
   normalizeStatusBlockOptions,
@@ -14,26 +12,26 @@ import {
 } from './status-block';
 
 /**
- * Status blocks stacked in one board can be filtered by the owner and status
- * values they carry. Hidden blocks stay in the document (they are only hidden
- * for the reader looking through a filter), so a decoration class marks them
- * and the block's own node view collapses itself.
+ * A board stacks status blocks and lets each reader filter them by the owner
+ * and status values they carry.
+ *
+ * The filters are per reader, not document state: the board only stores an id
+ * and a title, and hides blocks in the client. Two people looking at the same
+ * board can therefore look through different filters without fighting over the
+ * document.
  */
-export const STATUS_BOARD_HIDDEN_CLASS = 'dm-status-board__hidden';
-
 export interface StatusBoardFilters {
   categories: string[];
   statuses: string[];
 }
 
 export interface StatusBoardAttributes {
+  id: string;
   title: string;
-  filters: StatusBoardFilters;
 }
 
 export interface StatusBoardInsertOptions {
   title?: string;
-  filters?: Partial<StatusBoardFilters>;
   block?: Partial<StatusBlockAttributes>;
 }
 
@@ -64,6 +62,7 @@ const filterIds = (value: unknown): string[] => {
   return ids;
 };
 
+/** Validates a filter set coming from the reader's own storage. */
 export function normalizeStatusBoardFilters(
   value: unknown,
 ): StatusBoardFilters {
@@ -97,23 +96,30 @@ export function collectStatusBoardOptions(
 
 /**
  * The filters that still point at an option present in the board. A filter on
- * a deleted option would otherwise hide every block with no way to see why.
+ * a deleted option would otherwise hide every block with nothing to show why.
  */
-export function activeStatusBoardFilters(board: PMNode): StatusBoardFilters {
-  const filters = normalizeStatusBoardFilters(board.attrs.filters);
-  const { categories, statuses } = collectStatusBoardOptions(board);
+export function activeStatusBoardFilters(
+  filters: StatusBoardFilters,
+  options: { categories: StatusBlockOption[]; statuses: StatusBlockOption[] },
+): StatusBoardFilters {
   return {
     categories: filters.categories.filter((id) =>
-      categories.some((option) => option.id === id),
+      options.categories.some((option) => option.id === id),
     ),
     statuses: filters.statuses.filter((id) =>
-      statuses.some((option) => option.id === id),
+      options.statuses.some((option) => option.id === id),
     ),
   };
 }
 
+export function hasActiveStatusBoardFilters(
+  filters: StatusBoardFilters,
+): boolean {
+  return filters.categories.length > 0 || filters.statuses.length > 0;
+}
+
 export function statusBlockMatchesFilters(
-  block: PMNode,
+  block: PMNode | null | undefined,
   filters: StatusBoardFilters,
 ): boolean {
   if (!block || block.type.name !== 'statusBlock') return true;
@@ -132,12 +138,11 @@ export function statusBlockMatchesFilters(
   return true;
 }
 
-export function countVisibleStatusBlocks(board: PMNode): {
-  visible: number;
-  total: number;
-} {
-  const filters = activeStatusBoardFilters(board);
-  const filtering = Boolean(filters.categories.length || filters.statuses.length);
+export function countVisibleStatusBlocks(
+  board: PMNode,
+  filters: StatusBoardFilters,
+): { visible: number; total: number } {
+  const filtering = hasActiveStatusBoardFilters(filters);
   let visible = 0;
   let total = 0;
   board.forEach((child) => {
@@ -148,29 +153,16 @@ export function countVisibleStatusBlocks(board: PMNode): {
   return { visible, total };
 }
 
-function buildStatusBoardDecorations(doc: PMNode): DecorationSet {
-  const decorations: Decoration[] = [];
-
-  doc.descendants((node, pos) => {
-    if (node.type.name !== 'statusBoard') return true;
-
-    const filters = activeStatusBoardFilters(node);
-    if (!filters.categories.length && !filters.statuses.length) return true;
-
-    node.forEach((child, childOffset) => {
-      const childPos = pos + 1 + childOffset;
-      if (child.type.name !== 'statusBlock') return;
-      if (statusBlockMatchesFilters(child, filters)) return;
-      decorations.push(
-        Decoration.node(childPos, childPos + child.nodeSize, {
-          class: STATUS_BOARD_HIDDEN_CLASS,
-        }),
-      );
-    });
-    return true;
+function assignMissingBoardIds(editor: { state: any; view: any }) {
+  const { tr } = editor.state;
+  let changed = false;
+  editor.state.doc.descendants((node: PMNode, pos: number) => {
+    if (node.type.name !== 'statusBoard' || node.attrs.id) return true;
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, id: generateNodeId() });
+    changed = true;
+    return false;
   });
-
-  return DecorationSet.create(doc, decorations);
+  if (changed) editor.view.dispatch(tr.setMeta('addToHistory', false));
 }
 
 declare module '@tiptap/core' {
@@ -199,6 +191,14 @@ export const StatusBoard = Node.create<StatusBoardOptions>({
 
   addAttributes() {
     return {
+      id: {
+        default: '',
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute('data-board-id') ?? '',
+        renderHTML: (attributes: Partial<StatusBoardAttributes>) => ({
+          'data-board-id': attributes.id ?? '',
+        }),
+      },
       title: {
         default: '',
         parseHTML: (element: HTMLElement) =>
@@ -207,7 +207,6 @@ export const StatusBoard = Node.create<StatusBoardOptions>({
           'data-board-title': attributes.title ?? '',
         }),
       },
-      filters: jsonAttribute('filters', normalizeStatusBoardFilters),
     };
   },
 
@@ -230,13 +229,7 @@ export const StatusBoard = Node.create<StatusBoardOptions>({
   addNodeView() {
     if (!this.options.view) return undefined;
     this.editor.isInitialized = true;
-    return ReactNodeViewRenderer(this.options.view, {
-      // filtering only changes the decorations of the children
-      update: ({ updateProps }) => {
-        updateProps();
-        return true;
-      },
-    });
+    return ReactNodeViewRenderer(this.options.view);
   },
 
   addCommands() {
@@ -246,10 +239,7 @@ export const StatusBoard = Node.create<StatusBoardOptions>({
         ({ commands }) =>
           commands.insertContent({
             type: this.name,
-            attrs: {
-              title: options?.title ?? '',
-              filters: normalizeStatusBoardFilters(options?.filters),
-            },
+            attrs: { id: generateNodeId(), title: options?.title ?? '' },
             content: [
               {
                 type: 'statusBlock',
@@ -261,23 +251,8 @@ export const StatusBoard = Node.create<StatusBoardOptions>({
     };
   },
 
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        key: new PluginKey('statusBoardFilters'),
-        state: {
-          init: (_config, { doc }) => buildStatusBoardDecorations(doc),
-          apply: (tr, decorations, _oldState, newState) =>
-            tr.docChanged
-              ? buildStatusBoardDecorations(newState.doc)
-              : decorations.map(tr.mapping, tr.doc),
-        },
-        props: {
-          decorations(state) {
-            return this.getState(state);
-          },
-        },
-      }),
-    ];
+  // content loaded straight into the editor never passes through a transaction
+  onCreate() {
+    assignMissingBoardIds(this.editor);
   },
 });
