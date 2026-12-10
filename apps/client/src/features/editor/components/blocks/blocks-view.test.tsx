@@ -200,7 +200,7 @@ describe("calendar node view", () => {
 });
 
 describe("creator line", () => {
-  it("is left out for the blocks inside a status board", async () => {
+  it("is shown on the blocks a board holds as well", async () => {
     const editor = mount([
       StarterKit,
       StatusBlock.configure({ view: StatusBlockView }),
@@ -211,11 +211,7 @@ describe("creator line", () => {
     });
 
     await screen.findByRole("button", { name: "Add status block" });
-    expect(screen.queryByText("Creator: Ada")).toBeNull();
-
-    // the standalone block keeps it
-    editor.commands.insertStatusBlock({ createdBy: "Ada" });
-    expect(await screen.findByText("Creator: Ada")).toBeTruthy();
+    expect(screen.getByText("Creator: Ada")).toBeTruthy();
   });
 });
 

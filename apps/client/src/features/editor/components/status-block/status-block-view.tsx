@@ -123,8 +123,7 @@ export default function StatusBlockView(props: NodeViewProps) {
               {node.attrs.title || t("Status block title")}
             </h2>
           )}
-          {/* a block on a board is one of many: its author is noise there */}
-          {!boardId && node.attrs.createdBy && (
+          {node.attrs.createdBy && (
             <div className={classes.meta}>
               {t("Creator: {{name}}", { name: node.attrs.createdBy })}
             </div>
