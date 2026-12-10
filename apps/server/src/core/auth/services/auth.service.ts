@@ -14,6 +14,7 @@ import { TokenService } from './token.service';
 import { SessionService } from '../../session/session.service';
 import { UserSessionRepo } from '@docmost/db/repos/session/user-session.repo';
 import { SignupService } from './signup.service';
+import { RegistrationKeyService } from './registration-key.service';
 import { CreateAdminUserDto } from '../dto/create-admin-user.dto';
 import { UserRepo } from '@docmost/db/repos/user/user.repo';
 import {
@@ -60,6 +61,7 @@ export class AuthService {
 
   constructor(
     private signupService: SignupService,
+    private registrationKeyService: RegistrationKeyService,
     private tokenService: TokenService,
     private sessionService: SessionService,
     private userSessionRepo: UserSessionRepo,
@@ -123,6 +125,19 @@ export class AuthService {
   async selfRegister(input: SelfRegisterDto, workspace: Workspace): Promise<void> {
     if (!this.environmentService.isSelfHosted() || !isSelfRegistrationEnabled(workspace)) {
       throw new ForbiddenException('Self-registration is disabled');
+    }
+
+    // Checked before anything else so a bad key never reveals whether an email
+    // is already registered, and so unkeyed requests never reach the database.
+    if (this.registrationKeyService.isRequired()) {
+      const verification = this.registrationKeyService.verify(input.registrationKey);
+      if (!verification.valid) {
+        throw new ForbiddenException(
+          verification.reason === 'expired'
+            ? 'This registration key has expired'
+            : 'A valid registration key is required',
+        );
+      }
     }
 
     const { name, email, password } = input;

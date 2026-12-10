@@ -129,6 +129,7 @@ export interface IPublicWorkspace {
   authProviders: IAuthProvider[];
   defaultLocale: string;
   selfRegistrationEnabled: boolean;
+  selfRegistrationRequiresKey?: boolean;
 }
 
 export interface IVersion {

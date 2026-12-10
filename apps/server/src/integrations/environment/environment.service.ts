@@ -422,6 +422,19 @@ export class EnvironmentService {
     return this.getConfigValue('ALLOWED_PRIVATE_NETWORKS', 'none');
   }
 
+  // Comma separated so a key can be rotated without downtime.
+  getSelfRegistrationKeySecrets(): string[] {
+    const raw = this.getConfigValue('SELF_REGISTRATION_KEY_SECRET', '');
+    return raw
+      .split(',')
+      .map((secret) => secret.trim())
+      .filter(Boolean);
+  }
+
+  isSelfRegistrationKeyRequired(): boolean {
+    return this.getSelfRegistrationKeySecrets().length > 0;
+  }
+
   private getConfigValue(key: string, defaultValue?: string): string {
     return this.configService.get<string>(key) || defaultValue;
   }
