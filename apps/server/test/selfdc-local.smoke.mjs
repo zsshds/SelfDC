@@ -91,96 +91,338 @@ test('registration respects the opt-in switch and creates only an ordinary membe
   }
 });
 
-test('shared template creates an independent page only in a writable space', async () => {
-  const { cookie: owner, registrationEnabled } = await getSmokeOwner();
-  const title = `Meeting notes ${randomUUID()}`;
-  const spaceId = async (label) => expectStatus(await post('/spaces/create', {
-    name: label, slug: `smoke-${randomUUID()}`,
-  }, owner), 200, 'Create isolated fixture space').id;
-  const sourceSpace = await spaceId('Template source');
-  const writableSpace = await spaceId('Writable destination');
-  const readOnlySpace = await spaceId('Read-only destination');
-  const source = expectStatus(await post('/pages/create', {
-    spaceId: sourceSpace,
-    title,
-    content: 'The original agenda is stored in this page.',
-    format: 'markdown',
-  }, owner), 200, 'Create sample page');
-  const suggestions = expectStatus(await post('/search/suggest', {
-    query: title, includePages: true, limit: 25,
-  }, owner), 200, 'Search from the shared-template publish dialog');
-  assert.ok(suggestions.pages.some((page) => page.id === source.id));
-  const fileName = 'agenda.txt';
-  const fileBody = 'Template fixture attachment contents.';
-  const form = new FormData();
-  form.append('pageId', source.id);
-  form.append('file', new Blob([fileBody], { type: 'text/plain' }), fileName);
-  const upload = await fetch(`${api}/files/upload`, {
-    method: 'POST', body: form, headers: { Cookie: owner }, redirect: 'error',
-  });
-  assert.equal(upload.status, 200, 'Upload an attachment to the source page');
-  const file = await upload.json();
-  expectStatus(await post('/pages/update', {
-    pageId: source.id,
-    format: 'json',
-    operation: 'replace',
-    content: { type: 'doc', content: [
-      { type: 'paragraph', content: [{ type: 'text', text: 'The original agenda is stored in this page.' }] },
-      { type: 'attachment', attrs: { attachmentId: file.id, name: fileName, mime: 'text/plain', url: file.url } },
-    ] },
-  }, owner), 200, 'Save rich text and attachment');
-  const tpl = expectStatus(await post('/selfdc-templates/publish', { pageId: source.id }, owner), 201, 'Publish a snapshot');
-  assert.equal(tpl.title, title);
-  expectStatus(await post('/pages/update', {
-    pageId: source.id, title: 'Source changed after publishing',
-  }, owner), 200, 'Edit source without updating the template');
+test('community edition reimplemented enterprise features work end to end', async () => {
+  const { cookie: owner } = await getSmokeOwner();
+  const entitlements = expectStatus(
+    await post('/workspace/entitlements', {}, owner),
+    200,
+    'Read community entitlements',
+  );
+  assert.equal(entitlements.tier, 'community');
+  for (const feature of [
+    'audit:logs',
+    'api:keys',
+    'mfa',
+    'spaces:personal',
+    'page:permissions',
+    'access:overview',
+    'security:settings',
+    'export:controls',
+    'public-space:appearance',
+    'templates',
+  ]) {
+    assert.ok(entitlements.features.includes(feature), `${feature} must be granted`);
+  }
 
-  await setRegistration(owner, true);
-  let member;
+  // Audit trail -------------------------------------------------------------
+  const retention = expectStatus(
+    await post('/audit/retention', {}, owner),
+    200,
+    'Read audit retention',
+  );
+  assert.ok(Number.isInteger(retention.retentionDays));
+  const auditList = expectStatus(
+    await post('/audit', { limit: 5 }, owner),
+    200,
+    'List audit events',
+  );
+  assert.ok(Array.isArray(auditList.items));
+  assert.ok(auditList.items.some((entry) => entry.event === 'user.login'));
+  expectStatus(await post('/audit', { limit: 5 }), 401, 'Audit requires a session');
+
+  // API keys ---------------------------------------------------------------
+  const createdKey = expectStatus(
+    await post(
+      '/api-keys/create',
+      {
+        name: 'smoke read-only',
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+        scopes: ['read'],
+      },
+      owner,
+    ),
+    200,
+    'Create a read-only API key',
+  );
+  assert.ok(createdKey.token, 'The token is returned once');
+  expectStatus(
+    await post('/workspace/info', {}, `authToken=${createdKey.token}`),
+    200,
+    'Read-only key can read',
+  );
+  const blockedWrite = await post(
+    '/spaces/create',
+    { name: 'blocked', slug: `blocked-${randomUUID()}` },
+    `authToken=${createdKey.token}`,
+  );
+  assert.equal(blockedWrite.status, 403, 'Read-only key cannot write');
+  expectStatus(
+    await post('/api-keys/revoke', { apiKeyId: createdKey.id }, owner),
+    200,
+    'Revoke the API key',
+  );
+  const remainingKeys = expectStatus(
+    await post('/api-keys', { limit: 50 }, owner),
+    200,
+    'List API keys after revoke',
+  );
+  assert.ok(!remainingKeys.items.some((key) => key.id === createdKey.id));
+
+  // MFA status -------------------------------------------------------------
+  const mfaStatus = expectStatus(await post('/mfa/status', {}, owner), 200, 'MFA status');
+  assert.equal(mfaStatus.isEnabled, false, 'Smoke owner keeps interactive login');
+
+  // Personal spaces --------------------------------------------------------
+  const identity = expectStatus(await post('/users/me', {}, owner), 200, 'Identify owner');
+  const allowPersonal = identity.workspace.settings?.spaces?.allowPersonal === true;
   try {
-    member = await register(memberInput());
+    expectStatus(
+      await post('/workspace/update', { allowPersonalSpaces: true }, owner),
+      200,
+      'Enable personal spaces',
+    );
+    const personal = expectStatus(
+      await post('/personal-space/create', { name: `Smoke personal ${randomUUID()}` }, owner),
+      200,
+      'Create a personal space',
+    );
+    assert.equal(personal.isPersonal, true);
+    const personalInfo = expectStatus(
+      await post('/personal-space/info', {}, owner),
+      200,
+      'Read the personal space',
+    );
+    assert.equal(personalInfo.id, personal.id);
+    expectStatus(
+      await post('/spaces/delete', { spaceId: personal.id, permanentlyDelete: true }, owner),
+      200,
+      'Remove the personal space fixture',
+    );
   } finally {
-    await setRegistration(owner, registrationEnabled);
+    expectStatus(
+      await post('/workspace/update', { allowPersonalSpaces: allowPersonal }, owner),
+      200,
+      'Restore the personal spaces setting',
+    );
   }
-  const { user } = expectStatus(await post('/users/me', {}, member), 200, 'Identify template user');
-  for (const [id, role] of [[writableSpace, 'writer'], [readOnlySpace, 'reader']]) {
-    expectStatus(await post('/spaces/members/add', {
-      spaceId: id, userIds: [user.id], groupIds: [], role,
-    }, owner), 200, 'Set fixture space role');
+
+  // Page permissions and access overview -----------------------------------
+  const space = expectStatus(
+    await post('/spaces/create', { name: 'Permission smoke', slug: `perm-${randomUUID()}` }, owner),
+    200,
+    'Create a permission fixture space',
+  );
+  const page = expectStatus(
+    await post(
+      '/pages/create',
+      { spaceId: space.id, title: 'Restricted fixture', content: 'fixture', format: 'markdown' },
+      owner,
+    ),
+    200,
+    'Create a permission fixture page',
+  );
+  try {
+    expectStatus(await post('/pages/restrict', { pageId: page.id }, owner), 200, 'Restrict the page');
+    const info = expectStatus(
+      await post('/pages/permission-info', { pageId: page.id }, owner),
+      200,
+      'Read restriction info',
+    );
+    assert.equal(info.hasDirectRestriction, true);
+    assert.ok(info.restrictionId);
+    assert.equal(info.userAccess.canManage, true);
+    const permissions = expectStatus(
+      await post('/pages/permissions', { pageId: page.id, limit: 20 }, owner),
+      200,
+      'List page permissions',
+    );
+    assert.ok(
+      permissions.items.some((member) => member.type === 'user' && member.role === 'writer'),
+    );
+    expectStatus(
+      await post('/pages/remove-restriction', { pageId: page.id }, owner),
+      200,
+      'Remove the restriction',
+    );
+    const unrestricted = expectStatus(
+      await post('/pages/permission-info', { pageId: page.id }, owner),
+      200,
+      'Read restriction info after removing it',
+    );
+    assert.equal(unrestricted.hasDirectRestriction, false);
+
+    const summary = expectStatus(
+      await post('/users/access/summary', { userId: identity.user.id }, owner),
+      200,
+      'Read member access summary',
+    );
+    assert.ok(summary.spaceCount >= 1);
+    assert.ok(summary.groupCount >= 1);
+    const memberSpaces = expectStatus(
+      await post('/users/access/spaces', { userId: identity.user.id, limit: 50 }, owner),
+      200,
+      'List member access spaces',
+    );
+    const fixture = memberSpaces.items.find((item) => item.id === space.id);
+    assert.ok(fixture, 'The fixture space is part of the member access list');
+    assert.equal(fixture.role, 'admin');
+    assert.equal(fixture.isDirect, true);
+    expectStatus(
+      await post('/users/access/summary', { userId: identity.user.id }),
+      401,
+      'Access overview requires a session',
+    );
+  } finally {
+    expectStatus(
+      await post('/pages/delete', { pageId: page.id, permanentlyDelete: true }, owner),
+      200,
+      'Remove the page fixture',
+    );
+    expectStatus(
+      await post('/spaces/delete', { spaceId: space.id, permanentlyDelete: true }, owner),
+      200,
+      'Remove the space fixture',
+    );
   }
-  const destinations = expectStatus(await post('/spaces', {
-    query: 'destination', status: 'active', limit: 30,
-  }, member), 200, 'List spaces from the destination dialog');
-  assert.equal(destinations.items.find(({ id }) => id === writableSpace)?.membership?.role, 'writer');
-  assert.equal(destinations.items.find(({ id }) => id === readOnlySpace)?.membership?.role, 'reader');
-  expectStatus(await post('/selfdc-templates/list'), 401, 'Template catalog requires login');
-  const records = expectStatus(await post('/selfdc-templates/list', {}, member), 200, 'List workspace templates');
-  assert.ok(records.some((entry) => entry.id === tpl.id));
-  expectStatus(await post('/selfdc-templates/publish', { pageId: source.id }, member), 403, 'Member cannot publish shared templates');
-  expectStatus(await post('/selfdc-templates/create-page', {
-    templateId: tpl.id, spaceId: readOnlySpace,
-  }, member), 403, 'Read-only space refuses template-created pages');
-  const copy = expectStatus(await post('/selfdc-templates/create-page', {
-    templateId: tpl.id, spaceId: writableSpace,
-  }, member), 201, 'Create page in writable space');
-  assert.notEqual(copy.id, source.id);
-  assert.equal(copy.spaceId, writableSpace);
-  assert.equal(copy.title, title);
-  const stored = expectStatus(await post('/pages/info', { pageId: copy.id }, member), 200, 'Load persisted template copy');
-  assert.ok(JSON.stringify(stored.content).includes('The original agenda is stored in this page.'));
-  const copiedFileId = stored.content.content.find((node) => node.type === 'attachment')?.attrs?.attachmentId;
-  assert.ok(copiedFileId && copiedFileId !== file.id, 'A copied attachment has a new identity');
-  expectStatus(await post('/selfdc-templates/remove', { templateId: tpl.id }, owner), 200, 'Remove catalog snapshot');
-  expectStatus(await post('/selfdc-templates/create-page', {
-    templateId: tpl.id, spaceId: writableSpace,
-  }, member), 404, 'Removed template cannot create more pages');
-  const download = await fetch(`${api}/files/${copiedFileId}/${fileName}`, {
-    headers: { Cookie: member }, redirect: 'error',
+});
+
+async function mcpPost(token, body) {
+  const response = await fetch('http://127.0.0.1:13001/mcp', {
+    method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
   });
-  assert.equal(download.status, 200, 'Existing copied attachment remains available');
-  assert.equal(await download.text(), fileBody);
-  const originalDownload = await fetch(`${api}/files/${file.id}/${fileName}`, {
-    headers: { Cookie: member }, redirect: 'error',
-  });
-  assert.ok([403, 404].includes(originalDownload.status), 'Copy does not grant access to the source attachment');
+  const text = await response.text();
+  const dataLine = text.split('\n').find((line) => line.startsWith('data: '));
+  return {
+    status: response.status,
+    json: dataLine ? JSON.parse(dataLine.slice('data: '.length)) : null,
+  };
+}
+
+test('MCP server serves workspace tools to API keys', async () => {
+  const { cookie: owner } = await getSmokeOwner();
+  const createdKeyIds = [];
+  let mcpWasEnabled = false;
+  try {
+    const identity = expectStatus(
+      await post('/users/me', {}, owner),
+      200,
+      'Identify owner for MCP',
+    );
+    mcpWasEnabled = identity.workspace.settings?.ai?.mcp === true;
+
+    expectStatus(
+      await post('/workspace/update', { mcpEnabled: true }, owner),
+      200,
+      'Enable the MCP server',
+    );
+
+    const expiresAt = new Date(Date.now() + 3_600_000).toISOString();
+    const writeKey = expectStatus(
+      await post(
+        '/api-keys/create',
+        { name: 'mcp smoke', expiresAt, scopes: ['read', 'write'] },
+        owner,
+      ),
+      200,
+      'Create a read-write API key for MCP',
+    );
+    createdKeyIds.push(writeKey.id);
+
+    const initialize = await mcpPost(writeKey.token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'selfdc-smoke', version: '1.0' },
+      },
+    });
+    assert.equal(initialize.status, 200, 'MCP initialize succeeds');
+    assert.equal(initialize.json.result.serverInfo.name, 'SelfDC');
+
+    const tools = await mcpPost(writeKey.token, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/list',
+      params: {},
+    });
+    const toolNames = tools.json.result.tools.map((tool) => tool.name);
+    for (const name of [
+      'get_current_user',
+      'search_pages',
+      'create_page',
+      'update_page',
+      'list_spaces',
+      'list_templates',
+    ]) {
+      assert.ok(toolNames.includes(name), `${name} is exposed over MCP`);
+    }
+
+    const currentUser = await mcpPost(writeKey.token, {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'get_current_user', arguments: {} },
+    });
+    const currentUserData = JSON.parse(
+      currentUser.json.result.content[0].text,
+    );
+    assert.equal(currentUserData.user.email, identity.user.email);
+    assert.equal(currentUserData.workspace.id, identity.workspace.id);
+
+    const readKey = expectStatus(
+      await post(
+        '/api-keys/create',
+        { name: 'mcp smoke read-only', expiresAt, scopes: ['read'] },
+        owner,
+      ),
+      200,
+      'Create a read-only API key for MCP',
+    );
+    createdKeyIds.push(readKey.id);
+    const readTools = await mcpPost(readKey.token, {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/list',
+      params: {},
+    });
+    assert.ok(
+      !readTools.json.result.tools.some((tool) => tool.name === 'create_page'),
+      'Read-only keys do not get write tools',
+    );
+
+    const unauthenticated = await mcpPost(undefined, {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/list',
+    });
+    assert.equal(unauthenticated.status, 401, 'MCP requires a bearer token');
+
+    expectStatus(
+      await post('/workspace/update', { mcpEnabled: false }, owner),
+      200,
+      'Disable the MCP server',
+    );
+    const disabled = await mcpPost(writeKey.token, {
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/list',
+      params: {},
+    });
+    assert.equal(disabled.status, 404, 'Disabled MCP rejects requests');
+  } finally {
+    for (const apiKeyId of createdKeyIds) {
+      await post('/api-keys/revoke', { apiKeyId }, owner);
+    }
+    await post('/workspace/update', { mcpEnabled: mcpWasEnabled }, owner);
+  }
 });

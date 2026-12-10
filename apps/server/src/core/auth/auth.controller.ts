@@ -65,8 +65,14 @@ export class AuthController {
     let MfaModule: any;
     let isMfaModuleReady = false;
     try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      MfaModule = require('./../../ee/mfa/services/mfa.service');
+      // Community implementation first, then the EE bundle when present.
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        MfaModule = require('./../mfa/mfa.service');
+      } catch {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        MfaModule = require('./../../ee/mfa/services/mfa.service');
+      }
       isMfaModuleReady = true;
     } catch (err) {
       this.logger.debug(

@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { EnvironmentService } from './environment.service';
+import {
+  COMMUNITY_TIER,
+  communityHasFeature,
+  getCommunityFeatures,
+  mergeCommunityFeatures,
+} from '../licensing/community-license';
 
 @Injectable()
 export class LicenseCheckService {
@@ -27,6 +33,11 @@ export class LicenseCheckService {
   }
 
   hasFeature(licenseKey: string, feature: string, plan?: string): boolean {
+    // Community re-implementations are always available on self-hosted builds.
+    if (!this.environmentService.isCloud() && communityHasFeature(feature)) {
+      return true;
+    }
+
     if (this.environmentService.isCloud()) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -90,9 +101,9 @@ export class LicenseCheckService {
       const licenseService = this.moduleRef.get(LicenseModule.LicenseService, {
         strict: false,
       });
-      return licenseService.getFeatures(licenseKey);
+      return mergeCommunityFeatures(licenseService.getFeatures(licenseKey));
     } catch {
-      return [];
+      return getCommunityFeatures();
     }
   }
 
@@ -115,7 +126,7 @@ export class LicenseCheckService {
       return plan ?? 'standard';
     }
 
-    return this.getLicenseType(licenseKey) ?? 'free';
+    return this.getLicenseType(licenseKey) ?? COMMUNITY_TIER;
   }
 
   private getLicenseType(licenseKey: string): string | null {

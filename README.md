@@ -10,7 +10,8 @@ SelfDC starts from [Docmost v0.98.1](https://github.com/docmost/docmost/releases
 The additions in SelfDC are independently implemented on the AGPL-3.0 community core:
 
 - **Self-registration:** workspace admins can opt in to name, email, and password signup. No SMTP or email verification is required. New accounts are ordinary members; leave signup off if everyone who can reach the instance should not be able to join.
-- **Shared page templates:** use **Shared templates** in the main sidebar. Admins can publish snapshots of existing pages; members can create independent copies in spaces where they can create pages. This catalog is separate from Docmost's paid Templates feature and does not unlock it.
+- **Templates:** the upstream templates module is implemented in the OSS server (`apps/server/src/core/template`) and enabled by default, so admins can create workspace/space templates and members can create pages from them. Member template authoring follows the workspace's "allow member templates" switch.
+- **Community edition features:** the private Docmost EE server bundle is not included in this fork, so several paid features were re-implemented on the AGPL core and enabled for every self-hosted workspace: audit logs, API keys, TOTP MFA, personal spaces, page-level permissions, access overview, templates, an MCP server, and the security/sharing/export/retention/public-space-appearance switches. See [docs/selfdc-community-features.md](docs/selfdc-community-features.md) for the exact list, remaining enterprise features, and verification steps.
 
 <p align="center">
 <img alt="editor" src="https://docmost.com/screenshots/editor.png" width="70%">

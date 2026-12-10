@@ -36,6 +36,8 @@ import { WatcherRepo } from '@docmost/db/repos/watcher/watcher.repo';
 import { LabelRepo } from '@docmost/db/repos/label/label.repo';
 import { FavoriteRepo } from '@docmost/db/repos/favorite/favorite.repo';
 import { TemplateRepo } from '@docmost/db/repos/template/template.repo';
+import { AuditRepo } from '@docmost/db/repos/audit/audit.repo';
+import { ApiKeyRepo } from '@docmost/db/repos/api-key/api-key.repo';
 import { PageListener } from '@docmost/db/listeners/page.listener';
 import { PostgresJSDialect } from 'kysely-postgres-js';
 import * as postgres from 'postgres';
@@ -104,6 +106,8 @@ import { DatabaseModuleOptions } from './database.types';
     WatcherRepo,
     LabelRepo,
     TemplateRepo,
+    AuditRepo,
+    ApiKeyRepo,
     PageListener,
   ],
   exports: [
@@ -130,6 +134,8 @@ import { DatabaseModuleOptions } from './database.types';
     WatcherRepo,
     LabelRepo,
     TemplateRepo,
+    AuditRepo,
+    ApiKeyRepo,
   ],
 })
 export class DatabaseModule implements OnApplicationBootstrap {

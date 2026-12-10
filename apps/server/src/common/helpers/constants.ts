@@ -18,3 +18,5 @@ export function getPageTitle(
 ): string {
   return title || (isBase ? 'Untitled base' : 'untitled');
 }
+
+export const DEFAULT_AUDIT_RETENTION_DAYS = 365;

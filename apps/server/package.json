@@ -99,6 +99,7 @@
     "nodemailer": "10.6.1",
     "openid-client": "6.8.2",
     "otpauth": "9.5.0",
+    "qrcode": "1.5.4",
     "p-limit": "7.3.0",
     "parse5": "8.1.1",
     "passport-google-oauth20": "2.0.0",
