@@ -199,6 +199,26 @@ describe("calendar node view", () => {
   });
 });
 
+describe("creator line", () => {
+  it("is left out for the blocks inside a status board", async () => {
+    const editor = mount([
+      StarterKit,
+      StatusBlock.configure({ view: StatusBlockView }),
+      StatusBoard.configure({ view: StatusBoardView }),
+    ]);
+    editor.commands.insertStatusBoard({
+      block: { createdBy: "Ada" },
+    });
+
+    await screen.findByRole("button", { name: "Add status block" });
+    expect(screen.queryByText("Creator: Ada")).toBeNull();
+
+    // the standalone block keeps it
+    editor.commands.insertStatusBlock({ createdBy: "Ada" });
+    expect(await screen.findByText("Creator: Ada")).toBeTruthy();
+  });
+});
+
 describe("status board node view", () => {
   const mountBoard = () => {
     const editor = mount([
