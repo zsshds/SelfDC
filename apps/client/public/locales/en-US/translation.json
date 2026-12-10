@@ -2685,5 +2685,18 @@
   "New event": "New event",
   "Add event": "Add event",
   "Event name": "Event name",
-  "Delete event": "Delete event"
+  "Delete event": "Delete event",
+  "Insert a block with custom statuses, an owner and content.": "Insert a block with custom statuses, an owner and content.",
+  "Art": "Art",
+  "Design": "Design",
+  "Engineering": "Engineering",
+  "Set category": "Set category",
+  "Category name": "Category name",
+  "Category color": "Category color",
+  "Category options": "Category options",
+  "Status options": "Status options",
+  "Add category": "Add category",
+  "Remove category": "Remove category",
+  "New category": "New category",
+  "Creator: {{name}}": "Creator: {{name}}"
 }

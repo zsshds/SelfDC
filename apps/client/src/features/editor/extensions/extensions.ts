@@ -73,6 +73,10 @@ import {
   Columns,
   Column,
   Status,
+  StatusBlock,
+  Kanban,
+  Timeline,
+  Calendar,
   DateNode,
   TransclusionSource,
   TransclusionReference,
@@ -104,6 +108,10 @@ import MathBlockView from "@/features/editor/components/math/math-block.tsx";
 import ImageView from "@/features/editor/components/image/image-view.tsx";
 import CalloutView from "@/features/editor/components/callout/callout-view.tsx";
 import StatusView from "@/features/editor/components/status/status-view.tsx";
+import StatusBlockView from "@/features/editor/components/status-block/status-block-view.tsx";
+import KanbanView from "@/features/editor/components/kanban/kanban-view.tsx";
+import TimelineView from "@/features/editor/components/timeline/timeline-view.tsx";
+import CalendarView from "@/features/editor/components/calendar/calendar-view.tsx";
 import DateView from "@/features/editor/components/date/date-view";
 import VideoView from "@/features/editor/components/video/video-view.tsx";
 import AudioView from "@/features/editor/components/audio/audio-view.tsx";
@@ -465,6 +473,18 @@ export const mainExtensions = [
   }),
   Status.configure({
     view: StatusView,
+  }),
+  StatusBlock.configure({
+    view: StatusBlockView,
+  }),
+  Kanban.configure({
+    view: KanbanView,
+  }),
+  Timeline.configure({
+    view: TimelineView,
+  }),
+  Calendar.configure({
+    view: CalendarView,
   }),
   TemplatePlaceholder,
   DateNode.configure({ locale: () => i18n.resolvedLanguage || "en-US" }).extend({

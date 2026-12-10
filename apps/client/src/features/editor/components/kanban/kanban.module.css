@@ -1,0 +1,107 @@
+.root {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.board {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.column {
+  flex: 0 0 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--mantine-radius-sm);
+  background-color: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-7)
+  );
+  border: 1px solid transparent;
+}
+
+.columnActive {
+  border-color: var(--mantine-color-blue-4);
+}
+
+.columnHeader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.columnTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+  background-color: light-dark(white, var(--mantine-color-dark-6));
+  border: 1px solid var(--mantine-color-default-border);
+}
+
+.cardDragging {
+  opacity: 0.5;
+}
+
+.cardText {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cardActions {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.card:hover .cardActions,
+.card:focus-within .cardActions {
+  opacity: 1;
+}
+
+.cardPlaceholder {
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--mantine-color-blue-4);
+}
+
+.emptyHint {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+  padding: 2px 4px;
+}
+
+.addCard,
+.addColumn {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+.addColumn {
+  flex: 0 0 160px;
+  justify-content: flex-start;
+}

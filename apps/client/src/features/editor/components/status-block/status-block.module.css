@@ -1,0 +1,134 @@
+.root {
+  position: relative;
+  margin: 8px 0;
+  padding: 10px 14px 6px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 3px solid var(--status-block-color, var(--mantine-color-gray-4));
+  border-radius: var(--mantine-radius-md);
+  background-color: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-7)
+  );
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.titleBlock {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.title::placeholder {
+  color: var(--mantine-color-placeholder);
+  font-weight: 500;
+}
+
+.meta {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--mantine-color-dimmed);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pill {
+  flex-shrink: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: none;
+  border-radius: var(--mantine-radius-sm);
+  padding: 2px 8px;
+  background-color: var(--pill-color, transparent);
+  color: var(--pill-text, var(--mantine-color-dimmed));
+  cursor: pointer;
+}
+
+.pill[data-empty] {
+  border: 1px dashed var(--mantine-color-default-border);
+  font-weight: 500;
+  text-transform: none;
+}
+
+.pill[disabled] {
+  cursor: default;
+}
+
+.optionButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 6px;
+  border: none;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.optionButton:hover {
+  background-color: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-6)
+  );
+}
+
+.optionDot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.optionInput {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.content {
+  padding-bottom: 4px;
+}
+
+.content > :global(*:first-child) {
+  margin-top: 0;
+}
+
+.content > :global(*:last-child) {
+  margin-bottom: 0;
+}

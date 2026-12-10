@@ -2685,5 +2685,18 @@
   "New event": "新事件",
   "Add event": "添加事件",
   "Event name": "事件名称",
-  "Delete event": "删除事件"
+  "Delete event": "删除事件",
+  "Insert a block with custom statuses, an owner and content.": "插入一个可自定义状态、归属和内容的块",
+  "Art": "美术",
+  "Design": "策划",
+  "Engineering": "程序",
+  "Set category": "设置归属",
+  "Category name": "归属名称",
+  "Category color": "归属颜色",
+  "Category options": "归属选项",
+  "Status options": "状态选项",
+  "Add category": "添加归属",
+  "Remove category": "删除归属",
+  "New category": "新归属",
+  "Creator: {{name}}": "创建者：{{name}}"
 }

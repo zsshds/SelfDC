@@ -1,0 +1,95 @@
+.root {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.range {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+  margin-bottom: 4px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.label {
+  flex: 1;
+  min-width: 60px;
+  font-size: 13px;
+}
+
+.dateInput {
+  width: 130px;
+}
+
+.separator {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+.chart {
+  position: relative;
+  height: 20px;
+  border-radius: var(--mantine-radius-sm);
+  background-color: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-7)
+  );
+  overflow: hidden;
+}
+
+.bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--mantine-radius-sm);
+  min-width: 6px;
+  background-color: var(--bar-color, var(--mantine-color-blue-4));
+}
+
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--mantine-color-red-5);
+  opacity: 0.8;
+}
+
+.emptyHint {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+  padding: 4px 0;
+}

@@ -1,0 +1,178 @@
+import { useState, type CSSProperties } from "react";
+import {
+  ActionIcon,
+  Button,
+  Divider,
+  Popover,
+  Stack,
+} from "@mantine/core";
+import { IconCheck, IconPlus, IconTrash } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
+import {
+  MAX_STATUS_BLOCK_OPTIONS,
+  generateNodeId,
+  type StatusBlockColor,
+  type StatusBlockOption,
+} from "@docmost/editor-ext";
+import { BlockField } from "../blocks/block-field";
+import { BlockColorMenu } from "../blocks/block-color-menu";
+import { colorLightVar, colorTextVar } from "../blocks/colors";
+import classes from "./status-block.module.css";
+
+type FieldKind = "status" | "category";
+
+/**
+ * One option field of the status block: a pill showing the current value that
+ * opens both the picker and the editor for the field's own option list.
+ */
+export function OptionPill({
+  kind,
+  options,
+  selectedId,
+  isEditable,
+  placeholder,
+  onSelect,
+  onOptionsChange,
+}: {
+  kind: FieldKind;
+  options: StatusBlockOption[];
+  selectedId: string;
+  isEditable: boolean;
+  placeholder?: string;
+  onSelect: (id: string) => void;
+  onOptionsChange: (options: StatusBlockOption[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [opened, setOpened] = useState(false);
+
+  const label = (key: string) => (kind === "status" ? t(`Status ${key}`) : t(`Category ${key}`));
+  const selected = options.find((option) => option.id === selectedId) ?? null;
+
+  const updateOption = (
+    id: string,
+    patch: Partial<Pick<StatusBlockOption, "label" | "color">>,
+  ) => {
+    // an emptied name would be dropped by the attribute normalizer, so the
+    // option keeps its last readable label while the field is being retyped
+    if (patch.label !== undefined && !patch.label.trim()) return;
+    onOptionsChange(
+      options.map((option) =>
+        option.id === id ? { ...option, ...patch } : option,
+      ),
+    );
+  };
+
+  const removeOption = (id: string) =>
+    onOptionsChange(options.filter((option) => option.id !== id));
+
+  const addOption = () =>
+    onOptionsChange([
+      ...options,
+      {
+        id: generateNodeId(),
+        label: t(kind === "status" ? "New status" : "New category"),
+        color: "gray" as StatusBlockColor,
+      },
+    ]);
+
+  return (
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="bottom-end"
+      withArrow
+      shadow="md"
+      withinPortal
+      width={270}
+    >
+      <Popover.Target>
+        <button
+          type="button"
+          className={classes.pill}
+          data-field={kind}
+          data-empty={!selected || undefined}
+          disabled={!isEditable}
+          aria-label={kind === "status" ? t("Set status") : t("Set category")}
+          aria-expanded={opened}
+          style={
+            (selected
+              ? {
+                  "--pill-color": colorLightVar(selected.color),
+                  "--pill-text": colorTextVar(selected.color),
+                }
+              : undefined) as CSSProperties | undefined
+          }
+          onClick={() => isEditable && setOpened((open) => !open)}
+        >
+          {selected?.label ?? placeholder ?? t("Unassigned")}
+        </button>
+      </Popover.Target>
+
+      <Popover.Dropdown>
+        <Stack gap={2}>
+          {options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={classes.optionButton}
+              aria-pressed={option.id === selectedId}
+              onClick={() => {
+                onSelect(option.id);
+                setOpened(false);
+              }}
+            >
+              <span
+                className={classes.optionDot}
+                style={{ backgroundColor: colorLightVar(option.color) }}
+              />
+              <span className={classes.optionLabel}>{option.label}</span>
+              {option.id === selectedId && <IconCheck size={13} />}
+            </button>
+          ))}
+        </Stack>
+
+        <Divider my={6} label={label("options")} labelPosition="left" />
+
+        <Stack gap={6}>
+          {options.map((option) => (
+            <div key={option.id} className={classes.optionRow}>
+              <BlockColorMenu
+                color={option.color}
+                onChange={(color) => updateOption(option.id, { color })}
+                label={label("color")}
+              />
+              <BlockField
+                value={option.label}
+                ariaLabel={label("name")}
+                onChange={(optionLabel) =>
+                  updateOption(option.id, { label: optionLabel })
+                }
+                className={classes.optionInput}
+              />
+              <ActionIcon
+                variant="subtle"
+                color="red"
+                disabled={options.length <= 1}
+                aria-label={
+                  kind === "status" ? t("Remove status") : t("Remove category")
+                }
+                onClick={() => removeOption(option.id)}
+              >
+                <IconTrash size={13} />
+              </ActionIcon>
+            </div>
+          ))}
+          <Button
+            variant="subtle"
+            size="compact-xs"
+            leftSection={<IconPlus size={13} />}
+            disabled={options.length >= MAX_STATUS_BLOCK_OPTIONS}
+            onClick={addOption}
+          >
+            {kind === "status" ? t("Add status") : t("Add category")}
+          </Button>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  );
+}

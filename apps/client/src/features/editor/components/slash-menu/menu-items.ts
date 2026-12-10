@@ -39,6 +39,7 @@ import {
   IconMoodSmile,
   IconRotate2,
   IconSuperscript,
+  IconProgress,
 } from "@tabler/icons-react";
 import {
   CommandProps,
@@ -76,6 +77,8 @@ import { isIntegrationInstalled } from "@/features/integration/utils/installed-i
 import { requestMicrosoftPicker } from "@/features/microsoft/atoms/microsoft-atoms";
 import { isCloud } from "@/lib/config";
 import { Feature } from "@/ee/features";
+import { getDefaultStore } from "jotai";
+import { userAtom } from "@/features/user/atoms/current-user-atom";
 
 const CommandGroups: SlashMenuGroupedItemsType = {
   basic: [
@@ -402,6 +405,83 @@ const CommandGroups: SlashMenuGroupedItemsType = {
           .deleteRange(range)
           .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
           .run(),
+    },
+    {
+      title: "Kanban board",
+      description: "Insert a board of cards you can drag between lists.",
+      searchTerms: ["kanban", "board", "cards", "status", "task", "list"],
+      icon: IconLayoutKanban,
+      command: ({ editor, range }: CommandProps) => {
+        editor.chain().focus().deleteRange(range).insertKanban().run();
+      },
+    },
+    {
+      title: "Calendar block",
+      description: "Insert a month calendar of dated events.",
+      searchTerms: ["calendar", "schedule", "events", "planner", "month"],
+      icon: IconCalendarMonth,
+      command: ({ editor, range }: CommandProps) => {
+        editor.chain().focus().deleteRange(range).insertCalendar().run();
+      },
+    },
+    {
+      title: "Timeline block",
+      description: "Insert a timeline of dated items.",
+      searchTerms: ["timeline", "gantt", "roadmap", "schedule", "plan"],
+      icon: IconChartGantt,
+      command: ({ editor, range }: CommandProps) => {
+        editor.chain().focus().deleteRange(range).insertTimeline().run();
+      },
+    },
+    {
+      title: "Status block",
+      description: "Insert a block with custom statuses, an owner and content.",
+      searchTerms: [
+        "status",
+        "block",
+        "state",
+        "progress",
+        "issue",
+        "problem",
+        "owner",
+        "category",
+        "assignee",
+      ],
+      icon: IconProgress,
+      command: ({ editor, range }: CommandProps) => {
+        const user = getDefaultStore().get(userAtom);
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .insertStatusBlock({
+            options: [
+              {
+                id: "not-started",
+                label: i18n.t("Not started"),
+                color: "gray",
+              },
+              {
+                id: "in-progress",
+                label: i18n.t("In progress"),
+                color: "blue",
+              },
+              { id: "done", label: i18n.t("Done"), color: "green" },
+            ],
+            categoryOptions: [
+              { id: "art", label: i18n.t("Art"), color: "purple" },
+              { id: "design", label: i18n.t("Design"), color: "yellow" },
+              {
+                id: "engineering",
+                label: i18n.t("Engineering"),
+                color: "blue",
+              },
+            ],
+            createdById: user?.id ?? "",
+            createdBy: user?.name ?? "",
+          })
+          .run();
+      },
     },
     {
       title: "Base (Inline)",
