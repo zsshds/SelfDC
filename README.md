@@ -35,7 +35,7 @@ git diff b1008701d..HEAD -- apps/server/src     # 只看服务端
 | 能力 | 主要位置 | 行为 |
 | --- | --- | --- |
 | 自助注册 | `apps/server/src/core/auth/*`、`apps/client/src/pages/auth/self-register.tsx` | 工作区管理员在「设置 → 常规」开关；注册只需姓名、邮箱、密码，不发邮件、不做邮箱验证，新账号为普通成员。默认关闭，关掉即恢复「只有受邀者能加入」。 |
-| 注册密钥（公网防滥用） | `apps/server/src/core/auth/registration-key.ts`、`apps/server/src/scripts/generate-registration-key.ts` | 设置 `SELF_REGISTRATION_KEY_SECRET` 后，`/auth/self-register` 必须带 `SDC-…` 密钥：HMAC-SHA256 签名，有效期写在密钥里，无需建表、多实例天然一致；逗号分隔多个 secret 可无停机轮换；密钥在查邮箱之前校验，错误密钥不会泄漏邮箱是否已注册。 |
+| 注册密钥（公网防滥用） | `apps/server/src/core/auth/registration-key.ts`、`apps/server/src/core/workspace/controllers/workspace.controller.ts`、`apps/client/src/ee/security/components/registration-keys.tsx` | 设置 `SELF_REGISTRATION_KEY_SECRET` 后，`/auth/self-register` 必须带 `SDC-…` 密钥：HMAC-SHA256 签名，有效期写在密钥里，无需建表、多实例天然一致；逗号分隔多个 secret 可无停机轮换；密钥在查邮箱之前校验，错误密钥不会泄漏邮箱是否已注册。签发在「设置 → Security & SSO → 自助注册密钥」里完成，只有所有者/管理员可见（`POST /workspace/registration-keys`，成员返回 403），每次签发写审计日志 `registration_key.created`；CLI 脚本保留给自动化与运维。 |
 | 模板 | `apps/server/src/core/template` | 上游模板模块在 OSS 服务端实现并默认开启：所有者/管理员建工作区模板，空间管理员建空间模板，成员建模板受「允许成员使用模板」开关控制。 |
 | 社区版替代企业功能 | `core/audit`、`core/api-key`、`core/mfa`、`core/personal-space`、`core/page`、`core/access-overview`、`core/mcp`、`integrations/licensing/community-license.ts` | 审计日志、API 密钥（只读/读写、过期、吊销）、TOTP 两步验证与备份码、个人空间、页面级权限、访问概览、MCP 服务器，以及安全/共享/导出/回收站保留/公共空间外观等开关。自托管实例一律视为已授权，`tier` 显示 `community`。 |
 | 原生计划类块 | `packages/editor-ext`（`statusBlock`/`statusBoard`/`kanban`/`calendar`/`timeline`） | `/` 命令插入状态块、状态块看板、看板块、日历块、时间线块；数据存在页面内容里随协作同步，不依赖 Bases。 |
@@ -111,6 +111,8 @@ pnpm --filter ./apps/server run registration-key:generate -- --days 7 --count 5
 ```
 
 签发结果是 `SDC-XXXX-XXXX-…` 形式的字符串，发给需要注册的人，注册页会自动出现「注册密钥」输入框。未设置该变量时，只要打开自助注册就是任何人可注册（与原行为一致）。轮换：把新 secret 写在前面、旧值留在后面（`新,旧`），重发密钥，最后删掉旧值。
+
+也可以不开终端：所有者或管理员在「设置 → Security & SSO」的「自助注册密钥」里填数量与有效天数直接生成，页面上逐个复制或全部复制；该面板对成员不可见，接口也会拒绝成员。密钥不落库，所以刷新页面后列表不再显示，有效期写在密钥本身。
 
 ### 反向代理（Nginx 示例）
 

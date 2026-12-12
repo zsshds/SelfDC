@@ -31,6 +31,7 @@ export const auditEventLabels: Record<string, string> = {
   "user.mfa_disabled": "Disabled MFA",
   "user.mfa_backup_code_generated": "Generated MFA backup codes",
 
+  "registration_key.created": "Generated registration keys",
   "api_key.created": "Created API key",
   "api_key.updated": "Updated API key",
   "api_key.deleted": "Deleted API key",
@@ -246,6 +247,7 @@ export const eventFilterOptions: EventGroup[] = [
   {
     group: "API key",
     items: [
+      { value: "registration_key.created", label: "Generated registration keys" },
       { value: "api_key.created", label: "Created API key" },
       { value: "api_key.deleted", label: "Deleted API key" },
     ],

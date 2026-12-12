@@ -40,6 +40,8 @@ import { ListWorkspaceUsersDto } from '../dto/list-workspace-users.dto';
 import { resolveWorkspaceUserListStatus } from '../workspace.util';
 import { WorkspaceRepo } from '@docmost/db/repos/workspace/workspace.repo';
 import { ApiKeyScope } from '../../../common/decorators/api-key-scope.decorator';
+import { RegistrationKeyService } from '../../auth/services/registration-key.service';
+import { GenerateRegistrationKeysDto } from '../dto/generate-registration-keys.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('workspace')
@@ -51,6 +53,7 @@ export class WorkspaceController {
     private readonly workspaceRepo: WorkspaceRepo,
     private environmentService: EnvironmentService,
     private licenseCheckService: LicenseCheckService,
+    private readonly registrationKeyService: RegistrationKeyService,
   ) {}
 
   @Public()
@@ -115,6 +118,30 @@ export class WorkspaceController {
     }
 
     return updatedWorkspace;
+  }
+
+  /**
+   * Mint self-registration keys. Admin/owner only: a key is enough to create an
+   * account while self-registration and SELF_REGISTRATION_KEY_SECRET are set.
+   */
+  @HttpCode(HttpStatus.OK)
+  @Post('registration-keys')
+  async generateRegistrationKeys(
+    @Body() dto: GenerateRegistrationKeysDto,
+    @AuthUser() user: User,
+    @AuthWorkspace() workspace: Workspace,
+  ) {
+    const ability = this.workspaceAbility.createForUser(user, workspace);
+    if (
+      ability.cannot(WorkspaceCaslAction.Manage, WorkspaceCaslSubject.Settings)
+    ) {
+      throw new ForbiddenException();
+    }
+
+    return this.registrationKeyService.generate({
+      count: dto.count,
+      expiresInDays: dto.expiresInDays,
+    });
   }
 
   @HttpCode(HttpStatus.OK)

@@ -6,9 +6,10 @@ import { WorkspaceInvitationService } from './services/workspace-invitation.serv
 import { WorkspaceSeatService } from './services/workspace-seat.service';
 import { TokenModule } from '../auth/token.module';
 import { IntegrationModule } from '../integration/integration.module';
+import { RegistrationKeyModule } from '../auth/registration-key.module';
 
 @Module({
-  imports: [SpaceModule, TokenModule, IntegrationModule],
+  imports: [SpaceModule, TokenModule, IntegrationModule, RegistrationKeyModule],
   controllers: [WorkspaceController],
   providers: [
     WorkspaceService,

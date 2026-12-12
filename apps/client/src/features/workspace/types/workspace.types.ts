@@ -132,6 +132,11 @@ export interface IPublicWorkspace {
   selfRegistrationRequiresKey?: boolean;
 }
 
+export interface IGeneratedRegistrationKey {
+  key: string;
+  expiresAt: string;
+}
+
 export interface IVersion {
   currentVersion: string;
   latestVersion: string;
