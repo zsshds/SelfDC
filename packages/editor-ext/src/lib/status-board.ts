@@ -13,7 +13,7 @@ import {
 
 /**
  * A board stacks status blocks and lets each reader filter them by the owner
- * and status values they carry.
+ * and status values they carry, or by a keyword in their titles.
  *
  * The filters are per reader, not document state: the board only stores an id
  * and a title, and hides blocks in the client. Two people looking at the same
@@ -23,6 +23,8 @@ import {
 export interface StatusBoardFilters {
   categories: string[];
   statuses: string[];
+  /** Free-text match on the block title, same reader-side lifetime. */
+  query: string;
 }
 
 export interface StatusBoardAttributes {
@@ -43,9 +45,11 @@ export interface StatusBoardOptions {
 export const EMPTY_STATUS_BOARD_FILTERS: StatusBoardFilters = {
   categories: [],
   statuses: [],
+  query: '',
 };
 
 const MAX_FILTER_VALUES = 100;
+const MAX_QUERY_LENGTH = 120;
 
 const filterIds = (value: unknown): string[] => {
   if (!Array.isArray(value)) return [];
@@ -70,6 +74,10 @@ export function normalizeStatusBoardFilters(
   return {
     categories: filterIds(filters.categories),
     statuses: filterIds(filters.statuses),
+    query:
+      typeof filters.query === 'string'
+        ? filters.query.slice(0, MAX_QUERY_LENGTH)
+        : '',
   };
 }
 
@@ -102,7 +110,9 @@ export function activeStatusBoardFilters(
   filters: StatusBoardFilters,
   options: { categories: StatusBlockOption[]; statuses: StatusBlockOption[] },
 ): StatusBoardFilters {
+  // the keyword has no option list behind it, so it always survives
   return {
+    ...filters,
     categories: filters.categories.filter((id) =>
       options.categories.some((option) => option.id === id),
     ),
@@ -115,7 +125,22 @@ export function activeStatusBoardFilters(
 export function hasActiveStatusBoardFilters(
   filters: StatusBoardFilters,
 ): boolean {
-  return filters.categories.length > 0 || filters.statuses.length > 0;
+  return (
+    filters.categories.length > 0 ||
+    filters.statuses.length > 0 ||
+    filters.query.trim().length > 0
+  );
+}
+
+/** Keyword match on the block title, case-insensitive and trimmed. */
+export function statusBlockMatchesQuery(
+  block: PMNode | null | undefined,
+  query: string,
+): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  const title = block?.attrs?.title;
+  return typeof title === 'string' && title.toLowerCase().includes(needle);
 }
 
 export function statusBlockMatchesFilters(
@@ -135,7 +160,7 @@ export function statusBlockMatchesFilters(
   ) {
     return false;
   }
-  return true;
+  return statusBlockMatchesQuery(block, filters.query);
 }
 
 export function countVisibleStatusBlocks(

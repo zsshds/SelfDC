@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import {
+  EMPTY_STATUS_BOARD_FILTERS,
   normalizeStatusBoardFilters,
   type StatusBoardFilters,
 } from "@docmost/editor-ext";
@@ -10,7 +11,7 @@ import {
  * the same board through different filters at the same time.
  */
 const STORAGE_PREFIX = "selfdc:status-board-filters:";
-const EMPTY: StatusBoardFilters = { categories: [], statuses: [] };
+const EMPTY: StatusBoardFilters = EMPTY_STATUS_BOARD_FILTERS;
 
 const cache = new Map<string, StatusBoardFilters>();
 const listeners = new Set<() => void>();
@@ -50,7 +51,11 @@ export function setBoardFilters(
 
   cache.set(boardId, normalized);
   try {
-    if (!normalized.categories.length && !normalized.statuses.length) {
+    if (
+      !normalized.categories.length &&
+      !normalized.statuses.length &&
+      !normalized.query.trim()
+    ) {
       localStorage.removeItem(STORAGE_PREFIX + boardId);
     } else {
       localStorage.setItem(
@@ -62,6 +67,12 @@ export function setBoardFilters(
     // a reader with storage disabled still gets the filters for this session
   }
   listeners.forEach((listener) => listener());
+}
+
+/** The keyword half of the filters, set on its own from the search field. */
+export function setBoardQuery(boardId: string | undefined, query: string) {
+  if (!boardId) return;
+  setBoardFilters(boardId, { ...getBoardFilters(boardId), query });
 }
 
 export function useBoardFilters(

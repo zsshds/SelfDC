@@ -245,11 +245,13 @@ describe("status board", () => {
       normalizeStatusBoardFilters({
         categories: ["art", " art ", "", 3],
         statuses: null,
+        query: "  login  ",
       }),
-    ).toEqual({ categories: ["art"], statuses: [] });
+    ).toEqual({ categories: ["art"], statuses: [], query: "  login  " });
     expect(normalizeStatusBoardFilters(undefined)).toEqual({
       categories: [],
       statuses: [],
+      query: "",
     });
   });
 
@@ -257,6 +259,7 @@ describe("status board", () => {
     editor = createEditor();
     editor.commands.insertStatusBoard({
       block: {
+        title: "Login screen",
         options,
         categoryOptions: [{ id: "art", label: "Art", color: "#a393ae" }],
         categoryId: "art",
@@ -267,12 +270,15 @@ describe("status board", () => {
     const boardOptions = collectStatusBoardOptions(board());
     const block = board().firstChild!;
 
-    const filters = { categories: ["art"], statuses: ["open"] };
+    const filters = { categories: ["art"], statuses: ["open"], query: "" };
     expect(activeStatusBoardFilters(filters, boardOptions)).toEqual(filters);
     expect(hasActiveStatusBoardFilters(filters)).toBe(true);
-    expect(hasActiveStatusBoardFilters({ categories: [], statuses: [] })).toBe(
-      false,
-    );
+    expect(
+      hasActiveStatusBoardFilters({ categories: [], statuses: [], query: "" }),
+    ).toBe(false);
+    expect(
+      hasActiveStatusBoardFilters({ categories: [], statuses: [], query: "x" }),
+    ).toBe(true);
     expect(countVisibleStatusBlocks(board(), filters)).toEqual({
       visible: 1,
       total: 1,
@@ -280,15 +286,47 @@ describe("status board", () => {
 
     expect(statusBlockMatchesFilters(block, filters)).toBe(true);
     expect(
-      statusBlockMatchesFilters(block, { categories: ["design"], statuses: [] }),
+      statusBlockMatchesFilters(block, {
+        categories: ["design"],
+        statuses: [],
+        query: "",
+      }),
     ).toBe(false);
     expect(
-      statusBlockMatchesFilters(block, { categories: [], statuses: ["done"] }),
+      statusBlockMatchesFilters(block, {
+        categories: [],
+        statuses: ["done"],
+        query: "",
+      }),
     ).toBe(false);
     expect(
       countVisibleStatusBlocks(board(), {
         categories: ["design"],
         statuses: [],
+        query: "",
+      }),
+    ).toEqual({ visible: 0, total: 1 });
+
+    // the keyword matches the block title, ignoring case and padding
+    expect(
+      statusBlockMatchesFilters(block, {
+        categories: [],
+        statuses: [],
+        query: "  LOGIN  ",
+      }),
+    ).toBe(true);
+    expect(
+      statusBlockMatchesFilters(block, {
+        categories: [],
+        statuses: [],
+        query: "nothing like it",
+      }),
+    ).toBe(false);
+    expect(
+      countVisibleStatusBlocks(board(), {
+        categories: [],
+        statuses: [],
+        query: "nothing like it",
       }),
     ).toEqual({ visible: 0, total: 1 });
 
@@ -296,9 +334,9 @@ describe("status board", () => {
     // cannot hide every block with nothing to clear
     expect(
       activeStatusBoardFilters(
-        { categories: ["deleted"], statuses: ["open"] },
+        { categories: ["deleted"], statuses: ["open"], query: "log" },
         boardOptions,
       ),
-    ).toEqual({ categories: [], statuses: ["open"] });
+    ).toEqual({ categories: [], statuses: ["open"], query: "log" });
   });
 });

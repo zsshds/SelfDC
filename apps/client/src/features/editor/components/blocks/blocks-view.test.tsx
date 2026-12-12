@@ -266,12 +266,48 @@ describe("status board node view", () => {
       expect(getBoardFilters(board.attrs!.id as string)).toEqual({
         categories: ["art"],
         statuses: [],
+        query: "",
       });
     });
 
     const block = document.querySelector('[data-type="statusBlock"]')!;
     expect(block.className).toMatch(/hidden/);
     expect(screen.getByText("No status blocks match these filters")).toBeTruthy();
+  });
+
+  it("hides the blocks whose title does not match the keyword", async () => {
+    const editor = mount([
+      StarterKit,
+      StatusBlock.configure({ view: StatusBlockView }),
+      StatusBoard.configure({ view: StatusBoardView }),
+    ]);
+    editor.commands.insertStatusBoard({ block: { title: "Login screen" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add status block" }),
+    );
+
+    const search = await screen.findByRole("textbox", {
+      name: "Search block titles",
+    });
+    fireEvent.change(search, { target: { value: "login" } });
+
+    await waitFor(() => {
+      const board = editor.getJSON().content!.find(
+        (node) => node.type === "statusBoard",
+      )!;
+      expect(getBoardFilters(board.attrs!.id as string)).toEqual({
+        categories: [],
+        statuses: [],
+        query: "login",
+      });
+    });
+
+    const blocks = [
+      ...document.querySelectorAll('[data-type="statusBlock"]'),
+    ];
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0].className).not.toMatch(/hidden/);
+    expect(blocks[1].className).toMatch(/hidden/);
   });
 });
 
