@@ -44,7 +44,16 @@ RUN mkdir -p /app/data/storage
 FROM node:26-slim
 LABEL org.opencontainers.image.source="https://github.com/docmost/docmost"
 
-RUN apt-get update \
+# Builds behind a network where deb.debian.org answers 5xx can point
+# APT_MIRROR at a working Debian mirror, e.g.
+#   --build-arg APT_MIRROR=mirrors.tuna.tsinghua.edu.cn
+ARG APT_MIRROR=deb.debian.org
+RUN if [ "$APT_MIRROR" != "deb.debian.org" ]; then \
+      for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do \
+        if [ -f "$f" ]; then sed -i "s|deb.debian.org|$APT_MIRROR|g" "$f"; fi; \
+      done; \
+    fi \
+  && apt-get update \
   && apt-get install -y --no-install-recommends curl bash \
   && rm -rf /var/lib/apt/lists/*
 
