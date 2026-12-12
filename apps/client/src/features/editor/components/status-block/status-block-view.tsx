@@ -17,7 +17,15 @@ import {
   statusBlockMatchesFilters,
 } from "@docmost/editor-ext";
 import { BlockField } from "../blocks/block-field";
-import { colorSoft, colorText, colorVar } from "../blocks/colors";
+import {
+  colorEdge,
+  colorHeading,
+  colorRule,
+  colorSoft,
+  colorText,
+  colorVar,
+  colorWash,
+} from "../blocks/colors";
 import { useBoardFilters } from "../status-board/filter-store";
 import { OptionPill } from "./option-pill";
 import classes from "./status-block.module.css";
@@ -98,6 +106,11 @@ export default function StatusBlockView(props: NodeViewProps) {
     "--status-block-color": colorVar(selected?.color),
     "--status-block-color-soft": colorSoft(selected?.color),
     "--status-block-color-text": colorText(selected?.color),
+    // the block itself is painted in the status colour, not just its edge
+    "--status-block-wash": colorWash(selected?.color),
+    "--status-block-edge": colorEdge(selected?.color),
+    "--status-block-rule": colorRule(selected?.color),
+    "--status-block-heading": colorHeading(selected?.color),
   } as CSSProperties;
 
   return (

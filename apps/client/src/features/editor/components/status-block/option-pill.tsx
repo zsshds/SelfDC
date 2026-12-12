@@ -10,7 +10,7 @@ import {
 } from "@docmost/editor-ext";
 import { BlockField } from "../blocks/block-field";
 import { InlineColorPalette } from "../blocks/inline-color-palette";
-import { colorSoft, colorText, colorVar } from "../blocks/colors";
+import { colorChip, colorSoft, colorText, colorVar } from "../blocks/colors";
 import classes from "./status-block.module.css";
 
 type FieldKind = "status" | "category";
@@ -97,7 +97,7 @@ export function OptionPill({
           style={
             (selected
               ? {
-                  "--pill-color": colorSoft(selected.color),
+                  "--pill-color": colorChip(selected.color),
                   "--pill-text": colorText(selected.color),
                 }
               : undefined) as CSSProperties | undefined
