@@ -60,7 +60,7 @@ export default function GroupActionMenu(props: GroupActionMenuProps = {}) {
 
   return (
     <>
-      {group && (
+      {group && isAdmin && (
         <>
           <Menu
             shadow="xl"
@@ -87,7 +87,6 @@ export default function GroupActionMenu(props: GroupActionMenuProps = {}) {
               {hasAccessOverview && (
                 <Menu.Item
                   onClick={openAccess}
-                  disabled={!isAdmin}
                   leftSection={<IconShieldSearch size={16} />}
                 >
                   {t("View access")}
@@ -107,7 +106,7 @@ export default function GroupActionMenu(props: GroupActionMenuProps = {}) {
         </>
       )}
 
-      {group && hasAccessOverview && accessOpened && (
+      {group && isAdmin && hasAccessOverview && accessOpened && (
         <GroupAccessModal
           opened={accessOpened}
           onClose={closeAccess}
