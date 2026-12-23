@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
+import { getDefaultStore } from "jotai";
 import {
   RecentlyUpdated,
+  StatusBlock,
+  StatusBoard,
   type RecentlyUpdatedAttributes,
 } from "@docmost/editor-ext";
+import { currentUserAtom } from "@/features/user/atoms/current-user-atom";
 import { getSuggestionItems } from "./menu-items";
 
 vi.mock("@/main.tsx", async () => {
@@ -67,6 +71,80 @@ describe("slash menu", () => {
     "finds Date by the keyword %s in a French interface",
     (query) => expect(titles(query)).toContain("Date"),
   );
+
+  it("offers the native plan blocks", () => {
+    expect(titles("kanban")).toContain("Kanban board");
+    expect(titles("calendar")).toContain("Calendar block");
+    expect(titles("timeline")).toContain("Timeline block");
+    expect(titles("status block")).toContain("Status block");
+  });
+
+  it("keeps the bases entries for workspaces entitled to bases", () => {
+    expect(titles("kanban")).toContain("Kanban");
+    expect(titles("base")).toContain("Base (Inline)");
+    expect(titles("calendar")).toContain("Calendar");
+    expect(titles("timeline")).toContain("Timeline");
+  });
+});
+
+describe("inserting a status block", () => {
+  let editor: Editor;
+  afterEach(() => {
+    editor?.destroy();
+    getDefaultStore().set(currentUserAtom, null);
+  });
+
+  it("stamps the creator and the default owner options", () => {
+    getDefaultStore().set(currentUserAtom, {
+      user: { id: "user-1", name: "Ada" },
+      workspace: { id: "workspace-1" },
+    } as any);
+    editor = new Editor({
+      extensions: [StarterKit, StatusBlock],
+      content: "<p>/status</p>",
+    });
+
+    const item = Object.values(getSuggestionItems({ query: "status block" }))
+      .flat()
+      .find(({ title }) => title === "Status block");
+    expect(item).toBeDefined();
+    item!.command({ editor, range: { from: 1, to: 8 } });
+
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      type: "statusBlock",
+      attrs: {
+        createdById: "user-1",
+        createdBy: "Ada",
+        selectedId: "not-started",
+        categoryId: "",
+      },
+    });
+    expect(editor.getJSON().content?.[0].attrs!.categoryOptions).toHaveLength(3);
+  });
+
+  it("inserts a status board holding a stamped status block", () => {
+    getDefaultStore().set(currentUserAtom, {
+      user: { id: "user-1", name: "Ada" },
+      workspace: { id: "workspace-1" },
+    } as any);
+    editor = new Editor({
+      extensions: [StarterKit, StatusBlock, StatusBoard],
+      content: "<p>/board</p>",
+    });
+
+    const item = Object.values(getSuggestionItems({ query: "status board" }))
+      .flat()
+      .find(({ title }) => title === "Status board");
+    expect(item).toBeDefined();
+    item!.command({ editor, range: { from: 1, to: 7 } });
+
+    const [board] = editor.getJSON().content!;
+    expect(board).toMatchObject({ type: "statusBoard" });
+    expect(board.content?.[0]).toMatchObject({
+      type: "statusBlock",
+      attrs: { createdBy: "Ada" },
+    });
+  });
 });
 
 describe("inserting a recently updated block", () => {

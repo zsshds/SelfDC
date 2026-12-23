@@ -147,6 +147,8 @@ export class WorkspaceService {
       defaultLocale: getWorkspaceDefaultLocale(workspace) ?? DEFAULT_LOCALE,
       selfRegistrationEnabled:
         this.environmentService.isSelfHosted() && isSelfRegistrationEnabled(workspace),
+      selfRegistrationRequiresKey:
+        this.environmentService.isSelfRegistrationKeyRequired(),
     };
   }
 

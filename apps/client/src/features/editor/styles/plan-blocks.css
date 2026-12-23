@@ -1,0 +1,50 @@
+/*
+ * Shared surface tokens for the blocks the editor adds on top of the upstream
+ * ones (status block, status board, kanban, calendar, timeline).
+ *
+ * They are deliberately quieter than the surrounding page: one hairline border
+ * and one radius, a surface that matches the page instead of a grey fill, and
+ * a single easing curve for the few state transitions these blocks have.
+ *
+ * The values come from Mantine's scheme-aware variables rather than
+ * `light-dark()`: a `light-dark()` stored in a custom property is resolved once
+ * and keeps the light value after the reader switches to the dark scheme.
+ */
+:root {
+  --dm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dm-block-radius: 10px;
+  --dm-block-radius-sm: 8px;
+  --dm-block-surface: var(--mantine-color-body);
+  --dm-block-surface-soft: var(--mantine-color-default-hover);
+  --dm-block-border: var(--mantine-color-default-border);
+  --dm-block-border-strong: color-mix(
+    in srgb,
+    var(--mantine-color-default-border) 45%,
+    var(--mantine-color-text)
+  );
+  --dm-block-shadow-hover: var(--mantine-shadow-xs);
+}
+
+/* Entry points that open their own panel read as one control. */
+.dm-plan-pressable {
+  transition: transform 160ms var(--dm-ease-out);
+}
+
+.dm-plan-pressable:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-plan-pressable {
+    transition: none;
+  }
+
+  .dm-plan-pressable:active {
+    transform: none;
+  }
+}
+
+/* A block hidden by a status board filter keeps its document data. */
+.dm-status-board__hidden {
+  display: none;
+}

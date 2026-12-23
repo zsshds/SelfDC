@@ -20,6 +20,9 @@ export const AuditEvent = {
   USER_DEACTIVATED: 'user.deactivated',
   USER_ACTIVATED: 'user.activated',
 
+  // Self-registration
+  REGISTRATION_KEY_CREATED: 'registration_key.created',
+
   // API Keys
   API_KEY_CREATED: 'api_key.created',
   API_KEY_UPDATED: 'api_key.updated',
@@ -163,6 +166,7 @@ export const AuditResource = {
   GROUP: 'group',
   COMMENT: 'comment',
   SHARE: 'share',
+  REGISTRATION_KEY: 'registration_key',
   API_KEY: 'api_key',
   OAUTH_CLIENT: 'oauth_client',
   OAUTH_GRANT: 'oauth_grant',

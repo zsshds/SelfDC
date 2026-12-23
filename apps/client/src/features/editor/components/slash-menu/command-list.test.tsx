@@ -62,11 +62,37 @@ const renderTimeline = (features: string[]) => {
   );
   return {
     command,
-    option: screen.getByRole("option", { name: /Timeline/ }),
+    option: screen.getByRole("option", {
+      name: /^Timeline\s+Insert a timeline on this page/,
+    }),
   };
 };
 
 describe("slash menu timeline item", () => {
+  it("hides the bases family when the workspace has no bases entitlement", () => {
+    const store = createStore();
+    store.set(entitlementAtom, { tier: "community", features: [] } as any);
+    render(
+      <Provider store={store}>
+        <MantineProvider>
+          <CommandList
+            items={getSuggestionItems({ query: "kanban" })}
+            command={vi.fn()}
+            editor={editor}
+            range={range}
+          />
+        </MantineProvider>
+      </Provider>,
+    );
+    const options = screen.getAllByRole("option");
+    expect(options.some((option) => option.textContent.includes("Kanban board"))).toBe(true);
+    expect(
+      options.some((option) =>
+        option.textContent.includes("Insert a kanban board on this page"),
+      ),
+    ).toBe(false);
+  });
+
   it("is disabled with the upgrade badge without the timeline feature", () => {
     const { option, command } = renderTimeline(["bases"]);
     expect(option.getAttribute("aria-disabled")).toBe("true");

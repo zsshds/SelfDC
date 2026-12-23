@@ -24,7 +24,6 @@ import {
   prefetchSpacesPage,
 } from "@/features/space/queries/space-query";
 import { prefetchTemplates } from "@/ee/template/queries/template-query";
-import { SHARED_TEMPLATES_PATH } from "@/features/page/shared-templates/shared-template-service.ts";
 import { getSpaceUrl } from "@/lib/config";
 import { useDisclosure } from "@mantine/hooks";
 import { WorkspaceInviteForm } from "@/features/workspace/components/members/components/workspace-invite-form";
@@ -56,11 +55,6 @@ export default function GlobalSidebar() {
       icon: IconTemplate,
       path: "/templates",
       prefetch: () => prefetchTemplates(),
-    },
-    {
-      label: "Shared templates",
-      icon: IconTemplate,
-      path: SHARED_TEMPLATES_PATH,
     },
   ];
   const { data: favoriteSpacesData, isPending: isFavoritesPending } = useFavoritesQuery("space");

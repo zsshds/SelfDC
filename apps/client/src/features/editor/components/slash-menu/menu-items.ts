@@ -39,6 +39,8 @@ import {
   IconMoodSmile,
   IconRotate2,
   IconSuperscript,
+  IconProgress,
+  IconClipboardList,
 } from "@tabler/icons-react";
 import {
   CommandProps,
@@ -76,6 +78,7 @@ import { isIntegrationInstalled } from "@/features/integration/utils/installed-i
 import { requestMicrosoftPicker } from "@/features/microsoft/atoms/microsoft-atoms";
 import { isCloud } from "@/lib/config";
 import { Feature } from "@/ee/features";
+import { buildStatusBlockAttrs } from "@/features/editor/components/status-block/defaults";
 
 const CommandGroups: SlashMenuGroupedItemsType = {
   basic: [
@@ -402,6 +405,80 @@ const CommandGroups: SlashMenuGroupedItemsType = {
           .deleteRange(range)
           .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
           .run(),
+    },
+    {
+      title: "Kanban board",
+      description: "Insert a board of cards you can drag between lists.",
+      searchTerms: ["kanban", "board", "cards", "status", "task", "list"],
+      icon: IconLayoutKanban,
+      command: ({ editor, range }: CommandProps) => {
+        editor.chain().focus().deleteRange(range).insertKanban().run();
+      },
+    },
+    {
+      title: "Calendar block",
+      description: "Insert a month calendar of dated events.",
+      searchTerms: ["calendar", "schedule", "events", "planner", "month"],
+      icon: IconCalendarMonth,
+      command: ({ editor, range }: CommandProps) => {
+        editor.chain().focus().deleteRange(range).insertCalendar().run();
+      },
+    },
+    {
+      title: "Timeline block",
+      description: "Insert a timeline of dated items.",
+      searchTerms: ["timeline", "gantt", "roadmap", "schedule", "plan"],
+      icon: IconChartGantt,
+      command: ({ editor, range }: CommandProps) => {
+        editor.chain().focus().deleteRange(range).insertTimeline().run();
+      },
+    },
+    {
+      title: "Status block",
+      description: "Insert a block with custom statuses, an owner and content.",
+      searchTerms: [
+        "status",
+        "block",
+        "state",
+        "progress",
+        "issue",
+        "problem",
+        "owner",
+        "category",
+        "assignee",
+      ],
+      icon: IconProgress,
+      command: ({ editor, range }: CommandProps) => {
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .insertStatusBlock(buildStatusBlockAttrs())
+          .run();
+      },
+    },
+    {
+      title: "Status board",
+      description: "Stack status blocks and filter them by owner or status.",
+      searchTerms: [
+        "status",
+        "board",
+        "kanban",
+        "filter",
+        "list",
+        "issue",
+        "problem",
+        "owner",
+      ],
+      icon: IconClipboardList,
+      command: ({ editor, range }: CommandProps) => {
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .insertStatusBoard({ block: buildStatusBlockAttrs() })
+          .run();
+      },
     },
     {
       title: "Base (Inline)",

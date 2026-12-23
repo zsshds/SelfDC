@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PageService } from './services/page.service';
 import { PageController } from './page.controller';
+import { PagePermissionController } from './page-permission.controller';
+import { PagePermissionService } from './services/page-permission.service';
 import { PageHistoryService } from './services/page-history.service';
 import { TrashCleanupService } from './services/trash-cleanup.service';
 import { BacklinkService } from './services/backlink.service';
@@ -13,19 +15,15 @@ import { ShareModule } from '../share/share.module';
 import { UnsplashModule } from '../../integrations/unsplash/unsplash.module';
 import { PageVerificationInvalidationModule } from './verification/page-verification-invalidation.module';
 import { SpaceModule } from '../space/space.module';
-import { SharedTemplatesController } from './shared-templates/shared-templates.controller';
-import { SharedTemplatesService } from './shared-templates/shared-templates.service';
-import { SharedPageCopyService } from './shared-templates/shared-page-copy.service';
 
 @Module({
-  controllers: [PageController, SharedTemplatesController],
+  controllers: [PageController, PagePermissionController],
   providers: [
     PageService,
-    SharedTemplatesService,
-    SharedPageCopyService,
     PageHistoryService,
     TrashCleanupService,
     BacklinkService,
+    PagePermissionService,
   ],
   exports: [PageService, PageHistoryService],
   imports: [

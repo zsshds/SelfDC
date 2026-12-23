@@ -102,8 +102,14 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     let isApiKeyModuleReady = false;
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      ApiKeyModule = require('./../../../ee/api-key/api-key.service');
+      // Community implementation first, then the EE bundle when present.
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        ApiKeyModule = require('./../../api-key/api-key.service');
+      } catch {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        ApiKeyModule = require('./../../../ee/api-key/api-key.service');
+      }
       isApiKeyModuleReady = true;
     } catch (err) {
       this.logger.debug(

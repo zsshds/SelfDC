@@ -38,6 +38,7 @@ import { useCursorPaginate } from "@/hooks/use-cursor-paginate";
 import Paginate from "@/components/common/paginate";
 import { IScimToken } from "@/ee/scim/types/scim-token.types";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
+import RegistrationKeys from "@/ee/security/components/registration-keys.tsx";
 
 const SCIM_TOKEN_LIMIT = 5;
 
@@ -79,6 +80,9 @@ export default function Security() {
       <Divider my="lg" />
 
       <TrashRetention />
+      <Divider my="lg" />
+
+      <RegistrationKeys />
       <Divider my="lg" />
 
       <Title order={4} my="lg">

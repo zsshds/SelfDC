@@ -41,3 +41,7 @@ lerna-debug.log*
 .nx
 .nx/installation
 .nx/cache
+
+# local-only deploy tooling and artifacts (not upstream, not for git)
+/scripts/
+.deploy

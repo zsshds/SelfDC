@@ -4,12 +4,13 @@ import { AuthService } from './services/auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { SignupService } from './services/signup.service';
+import { RegistrationKeyModule } from './registration-key.module';
 import { TokenModule } from './token.module';
 
 @Module({
-  imports: [TokenModule, WorkspaceModule],
+  imports: [TokenModule, WorkspaceModule, RegistrationKeyModule],
   controllers: [AuthController],
   providers: [AuthService, SignupService, JwtStrategy],
-  exports: [SignupService],
+  exports: [SignupService, RegistrationKeyModule],
 })
 export class AuthModule {}

@@ -8,6 +8,7 @@ import {
   IPublicWorkspace,
   IInvitationLink,
   IVersion,
+  IGeneratedRegistrationKey,
 } from "../types/workspace.types";
 import { IPagination, QueryParams } from "@/lib/types.ts";
 import { ISetupWorkspace } from "@/features/auth/types/auth.types.ts";
@@ -19,6 +20,17 @@ export async function getWorkspace(): Promise<IWorkspace> {
 
 export async function getWorkspacePublicData(): Promise<IPublicWorkspace> {
   const req = await api.post<IPublicWorkspace>("/workspace/public");
+  return req.data;
+}
+
+export async function generateRegistrationKeys(params: {
+  count?: number;
+  expiresInDays?: number;
+}): Promise<IGeneratedRegistrationKey[]> {
+  const req = await api.post<IGeneratedRegistrationKey[]>(
+    "/workspace/registration-keys",
+    params,
+  );
   return req.data;
 }
 

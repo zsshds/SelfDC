@@ -17,6 +17,7 @@ const schema = z.object({
   name: z.string().trim().min(1).max(50),
   email: z.email(),
   password: z.string().min(8).max(70),
+  registrationKey: z.string().trim().max(128).optional(),
 });
 type Registration = z.infer<typeof schema>;
 
@@ -25,9 +26,10 @@ export default function SelfRegisterPage() {
   const navigate = useNavigate();
   const [isSubmitting, setSubmitting] = useState(false);
   const { data: workspace, isLoading } = useWorkspacePublicDataQuery();
+  const requiresKey = workspace?.selfRegistrationRequiresKey === true;
   const form = useForm<Registration>({
     validate: zod4Resolver(schema),
-    initialValues: { name: "", email: "", password: "" },
+    initialValues: { name: "", email: "", password: "", registrationKey: "" },
   });
 
   if (isLoading) return null;
@@ -36,6 +38,10 @@ export default function SelfRegisterPage() {
   }
 
   async function onSubmit(input: Registration) {
+    if (requiresKey && !input.registrationKey) {
+      form.setFieldError("registrationKey", t("Enter the registration key you were given"));
+      return;
+    }
     setSubmitting(true);
     try {
       await selfRegister(input);
@@ -62,6 +68,17 @@ export default function SelfRegisterPage() {
             <TextInput label={t("Your Name")} autoComplete="name" variant="filled" required {...form.getInputProps("name")} />
             <TextInput label={t("Email")} type="email" autoComplete="email" variant="filled" mt="md" required {...form.getInputProps("email")} />
             <PasswordInput label={t("Password")} autoComplete="new-password" variant="filled" mt="md" required {...form.getInputProps("password")} />
+            {requiresKey && (
+              <TextInput
+                label={t("Registration key")}
+                description={t("Ask a workspace admin for a key.")}
+                autoComplete="off"
+                variant="filled"
+                mt="md"
+                required
+                {...form.getInputProps("registrationKey")}
+              />
+            )}
             <Button type="submit" fullWidth mt="xl" loading={isSubmitting}>{t("Create account")}</Button>
           </form>
           <Anchor component={Link} to={APP_ROUTE.AUTH.LOGIN} display="block" mt="md" ta="center">

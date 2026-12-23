@@ -43,7 +43,6 @@ export interface IWorkspace {
 
 export interface IWorkspaceSettings {
   selfRegistrationEnabled?: boolean;
-  selfdcTemplateSpaceId?: string;
   ai?: IWorkspaceAiSettings;
   sharing?: IWorkspaceSharingSettings;
   export?: IWorkspaceExportSettings;
@@ -130,6 +129,12 @@ export interface IPublicWorkspace {
   authProviders: IAuthProvider[];
   defaultLocale: string;
   selfRegistrationEnabled: boolean;
+  selfRegistrationRequiresKey?: boolean;
+}
+
+export interface IGeneratedRegistrationKey {
+  key: string;
+  expiresAt: string;
 }
 
 export interface IVersion {

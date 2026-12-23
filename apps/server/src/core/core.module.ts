@@ -29,6 +29,12 @@ import { LinearModule } from './integration/providers/linear/linear.module';
 import { FavoriteModule } from './favorite/favorite.module';
 import { SessionModule } from './session/session.module';
 import { TemplateModule } from './template/template.module';
+import { AuditModule } from './audit/audit.module';
+import { PersonalSpaceModule } from './personal-space/personal-space.module';
+import { ApiKeyModule } from './api-key/api-key.module';
+import { MfaModule } from './mfa/mfa.module';
+import { AccessOverviewModule } from './access-overview/access-overview.module';
+import { McpModule } from './mcp/mcp.module';
 import { ClsMiddleware } from 'nestjs-cls';
 
 @Module({
@@ -56,6 +62,12 @@ import { ClsMiddleware } from 'nestjs-cls';
     LinearModule,
     SessionModule,
     TemplateModule,
+    AuditModule,
+    PersonalSpaceModule,
+    ApiKeyModule,
+    MfaModule,
+    AccessOverviewModule,
+    McpModule,
   ],
 })
 export class CoreModule implements NestModule {
